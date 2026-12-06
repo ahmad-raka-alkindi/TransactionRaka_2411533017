@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/dashboard_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -42,7 +43,7 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const LoginPage(),
+      home: const DashboardPage(),
     );
   }
 }
