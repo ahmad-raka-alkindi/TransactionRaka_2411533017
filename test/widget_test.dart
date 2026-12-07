@@ -61,4 +61,45 @@ void main() {
     expect(find.text('Gaji Bulanan'), findsOneWidget);
     expect(find.text('Belanja Harian'), findsNothing);
   });
+
+  testWidgets('transaction detail page can be opened', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    final transactionTitle = find.text('Gaji Bulanan');
+    await tester.ensureVisible(transactionTitle);
+    await tester.tap(transactionTitle);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detail transaksi'), findsOneWidget);
+    expect(find.text('Dompet Utama'), findsOneWidget);
+    expect(find.byKey(const Key('downloadReceiptButton')), findsOneWidget);
+  });
+
+  testWidgets('transaction can be added from dashboard', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.ensureVisible(find.text('Tambah'));
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('transactionTitleField')),
+      'Test transaksi',
+    );
+    await tester.enterText(
+      find.byKey(const Key('transactionAmountField')),
+      '150000',
+    );
+    final submitButton = find.byKey(const Key('submitTransactionButton'));
+    await tester.ensureVisible(submitButton);
+    await tester.tap(submitButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Transaksi berhasil ditambahkan.'), findsOneWidget);
+    expect(find.text('Test transaksi'), findsOneWidget);
+  });
 }

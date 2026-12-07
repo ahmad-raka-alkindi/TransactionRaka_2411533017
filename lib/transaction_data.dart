@@ -22,7 +22,7 @@ class FinanceTransaction {
   final String? originalAmount;
 }
 
-const sampleTransactions = [
+final sampleTransactions = [
   FinanceTransaction(
     title: 'Gaji Bulanan',
     category: 'Gaji',

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/add_transaction_page.dart';
+import 'package:transactionraka_2411533017/detail_transaction_page.dart';
 import 'package:transactionraka_2411533017/transaction_data.dart';
 
 enum _TransactionTypeFilter { semua, pemasukan, pengeluaran }
@@ -77,7 +79,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
         actions: [
           IconButton(
             key: const Key('addTransactionButton'),
-            onPressed: () => _showComingSoon('Form tambah transaksi'),
+            onPressed: () async {
+              final added = await Navigator.of(context).push<bool>(
+                MaterialPageRoute<bool>(
+                  builder: (_) => const AddTransactionPage(),
+                ),
+              );
+              if (added == true && mounted) setState(() {});
+            },
             tooltip: 'Tambah transaksi',
             style: IconButton.styleFrom(
               backgroundColor: const Color(0xFFE3F1E9),
@@ -406,7 +415,13 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
     return InkWell(
       borderRadius: BorderRadius.circular(20),
-      onTap: () => _showComingSoon('Detail transaksi'),
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => DetailTransactionPage(transaction: transaction),
+          ),
+        );
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         child: Row(

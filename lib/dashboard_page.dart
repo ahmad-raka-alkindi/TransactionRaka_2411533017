@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/add_transaction_page.dart';
+import 'package:transactionraka_2411533017/detail_transaction_page.dart';
 import 'package:transactionraka_2411533017/transaction_data.dart';
 import 'package:transactionraka_2411533017/transactions_page.dart';
 
@@ -30,6 +32,18 @@ class _DashboardPageState extends State<DashboardPage> {
     Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const TransactionsPage()));
+  }
+
+  Future<void> _openAddTransaction() async {
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => const AddTransactionPage()),
+    );
+    if (added == true && mounted) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Transaksi berhasil ditambahkan.')),
+      );
+    }
   }
 
   void _showComingSoon(String feature) {
@@ -333,7 +347,13 @@ class _DashboardPageState extends State<DashboardPage> {
           Expanded(
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
-              onTap: () => _showComingSoon(feature),
+              onTap: () {
+                if (label == 'Tambah') {
+                  _openAddTransaction();
+                } else {
+                  _showComingSoon(feature);
+                }
+              },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(
@@ -463,59 +483,69 @@ class _DashboardPageState extends State<DashboardPage> {
         ? const Color(0xFFE3F1E9)
         : const Color(0xFFF1F3EF);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: categoryColor,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              transaction.icon,
-              color: const Color(0xFF176B52),
-              size: 21,
-            ),
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => DetailTransactionPage(transaction: transaction),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  transaction.title,
-                  style: const TextStyle(
-                    color: Color(0xFF26342C),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: categoryColor,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                transaction.icon,
+                color: const Color(0xFF176B52),
+                size: 21,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    transaction.title,
+                    style: const TextStyle(
+                      color: Color(0xFF26342C),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  transaction.originalAmount == null
-                      ? '${transaction.isIncome ? 'Pemasukan' : 'Pengeluaran'} · ${transaction.category} · ${transaction.date}'
-                      : '${transaction.originalAmount} · ${transaction.date}',
-                  style: const TextStyle(
-                    color: Color(0xFF88938D),
-                    fontSize: 10,
+                  const SizedBox(height: 4),
+                  Text(
+                    transaction.originalAmount == null
+                        ? '${transaction.isIncome ? 'Pemasukan' : 'Pengeluaran'} · ${transaction.category} · ${transaction.date}'
+                        : '${transaction.originalAmount} · ${transaction.date}',
+                    style: const TextStyle(
+                      color: Color(0xFF88938D),
+                      fontSize: 10,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '${transaction.isIncome ? '+' : '−'}${transaction.amount}',
-            style: TextStyle(
-              color: amountColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+            const SizedBox(width: 8),
+            Text(
+              '${transaction.isIncome ? '+' : '−'}${transaction.amount}',
+              style: TextStyle(
+                color: amountColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
