@@ -2,12 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:transactionraka_2411533017/main.dart';
+import 'package:transactionraka_2411533017/transaction_data.dart';
 
 void main() {
+  setUp(resetSampleTransactions);
+
+  Future<void> openDashboard(WidgetTester tester) async {
+    await tester.enterText(
+      find.byKey(const Key('emailField')),
+      'raka@email.com',
+    );
+    await tester.enterText(find.byKey(const Key('passwordField')), '123456');
+    final loginButton = find.text('Masuk');
+    await tester.ensureVisible(loginButton);
+    await tester.tap(loginButton);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('dashboard shows balance and recent transactions', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
 
     expect(find.text('Halo, Raka'), findsOneWidget);
     expect(find.text('Rp 8.290.000'), findsOneWidget);
@@ -19,6 +35,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
 
     await tester.tap(find.byTooltip('Sembunyikan saldo'));
     await tester.pump();
@@ -37,6 +54,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
 
     await tester.tap(find.byKey(const Key('nav-transactions')));
     await tester.pumpAndSettle();
@@ -66,6 +84,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
 
     final transactionTitle = find.text('Gaji Bulanan');
     await tester.ensureVisible(transactionTitle);
@@ -81,6 +100,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
 
     await tester.ensureVisible(find.text('Tambah'));
     await tester.tap(find.text('Tambah'));
@@ -101,5 +121,31 @@ void main() {
 
     expect(find.text('Transaksi berhasil ditambahkan.'), findsOneWidget);
     expect(find.text('Test transaksi'), findsOneWidget);
+  });
+
+  testWidgets('analytics shows totals derived from saved transactions', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
+
+    await tester.tap(find.byKey(const Key('nav-analytics')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Analisis keuangan'), findsOneWidget);
+    expect(find.text('Rp 9.336.500'), findsOneWidget);
+    expect(find.text('Rp 9.750.000'), findsNWidgets(2));
+    expect(find.text('Rp 413.500'), findsNWidgets(2));
+    expect(find.text('Belanja'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('nav-transactions')));
+    await tester.pumpAndSettle();
+    expect(find.text('Daftar transaksi'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('nav-analytics')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('nav-home')));
+    await tester.pumpAndSettle();
+    expect(find.text('Halo, Raka'), findsOneWidget);
   });
 }

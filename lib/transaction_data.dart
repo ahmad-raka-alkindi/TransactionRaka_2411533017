@@ -22,7 +22,7 @@ class FinanceTransaction {
   final String? originalAmount;
 }
 
-final sampleTransactions = [
+const initialSampleTransactions = [
   FinanceTransaction(
     title: 'Gaji Bulanan',
     category: 'Gaji',
@@ -61,3 +61,11 @@ final sampleTransactions = [
     isIncome: true,
   ),
 ];
+
+final sampleTransactions = [...initialSampleTransactions];
+
+void resetSampleTransactions() {
+  sampleTransactions
+    ..clear()
+    ..addAll(initialSampleTransactions);
+}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/add_transaction_page.dart';
+import 'package:transactionraka_2411533017/analytics_page.dart';
 import 'package:transactionraka_2411533017/detail_transaction_page.dart';
 import 'package:transactionraka_2411533017/transaction_data.dart';
 
@@ -45,6 +46,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text('$feature akan segera tersedia.')));
+  }
+
+  void _openAnalytics() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const AnalyticsPage()));
   }
 
   @override
@@ -129,6 +135,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
         onDestinationSelected: (index) {
           if (index == 0 && Navigator.of(context).canPop()) {
             Navigator.of(context).pop();
+          } else if (index == 2) {
+            _openAnalytics();
           } else if (index > 1) {
             _showComingSoon(
               const ['Beranda', 'Transaksi', 'Analisis', 'Profil'][index],
@@ -149,6 +157,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
             label: 'Transaksi',
           ),
           NavigationDestination(
+            key: Key('nav-analytics'),
             icon: Icon(Icons.insert_chart_outlined_rounded),
             label: 'Analisis',
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/add_transaction_page.dart';
+import 'package:transactionraka_2411533017/analytics_page.dart';
 import 'package:transactionraka_2411533017/detail_transaction_page.dart';
 import 'package:transactionraka_2411533017/transaction_data.dart';
 import 'package:transactionraka_2411533017/transactions_page.dart';
@@ -32,6 +33,11 @@ class _DashboardPageState extends State<DashboardPage> {
     Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const TransactionsPage()));
+  }
+
+  void _openAnalytics() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const AnalyticsPage()));
   }
 
   Future<void> _openAddTransaction() async {
@@ -92,6 +98,8 @@ class _DashboardPageState extends State<DashboardPage> {
         onDestinationSelected: (index) {
           if (index == 1) {
             _openTransactions();
+          } else if (index == 2) {
+            _openAnalytics();
           } else if (index != 0) {
             _showComingSoon(
               const ['Beranda', 'Transaksi', 'Analisis', 'Profil'][index],
@@ -111,6 +119,7 @@ class _DashboardPageState extends State<DashboardPage> {
             label: 'Transaksi',
           ),
           NavigationDestination(
+            key: Key('nav-analytics'),
             icon: Icon(Icons.insert_chart_outlined_rounded),
             label: 'Analisis',
           ),
