@@ -32,4 +32,33 @@ void main() {
     expect(find.text('Gaji Bulanan'), findsNothing);
     expect(find.text('Belanja Harian'), findsOneWidget);
   });
+
+  testWidgets('transaction page supports navigation, search, and filtering', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.tap(find.byKey(const Key('nav-transactions')));
+    await tester.pumpAndSettle();
+    expect(find.text('Daftar transaksi'), findsOneWidget);
+    expect(find.text('Gaji Bulanan'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('transactionSearchField')),
+      'langganan',
+    );
+    await tester.pump();
+    expect(find.text('Langganan Digital'), findsOneWidget);
+    expect(find.text('Gaji Bulanan'), findsNothing);
+
+    await tester.tap(find.byTooltip('Hapus pencarian'));
+    await tester.pump();
+    final incomeFilter = find.byKey(const Key('transaction-filter-pemasukan'));
+    await tester.ensureVisible(incomeFilter);
+    await tester.tap(incomeFilter);
+    await tester.pump();
+
+    expect(find.text('Gaji Bulanan'), findsOneWidget);
+    expect(find.text('Belanja Harian'), findsNothing);
+  });
 }

@@ -1,26 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/transaction_data.dart';
+import 'package:transactionraka_2411533017/transactions_page.dart';
 
 enum _TransactionFilter { semua, pemasukan, pengeluaran }
-
-class _Transaction {
-  const _Transaction({
-    required this.title,
-    required this.category,
-    required this.date,
-    required this.amount,
-    required this.icon,
-    required this.isIncome,
-    this.originalAmount,
-  });
-
-  final String title;
-  final String category;
-  final String date;
-  final String amount;
-  final IconData icon;
-  final bool isIncome;
-  final String? originalAmount;
-}
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -33,51 +15,21 @@ class _DashboardPageState extends State<DashboardPage> {
   bool _showBalance = true;
   _TransactionFilter _filter = _TransactionFilter.semua;
 
-  static const _transactions = [
-    _Transaction(
-      title: 'Gaji Bulanan',
-      category: 'Pemasukan · Gaji',
-      date: 'Hari ini, 09.15',
-      amount: 'Rp 8.500.000',
-      icon: Icons.account_balance_wallet_outlined,
-      isIncome: true,
-    ),
-    _Transaction(
-      title: 'Belanja Harian',
-      category: 'Pengeluaran · Belanja',
-      date: 'Hari ini, 08.42',
-      amount: 'Rp 245.000',
-      icon: Icons.shopping_bag_outlined,
-      isIncome: false,
-    ),
-    _Transaction(
-      title: 'Langganan Digital',
-      category: 'Pengeluaran · Hiburan',
-      date: '5 Desember 2026',
-      amount: 'Rp 168.500',
-      icon: Icons.headphones_outlined,
-      isIncome: false,
-      originalAmount: '12,99 USD',
-    ),
-    _Transaction(
-      title: 'Freelance Project',
-      category: 'Pemasukan · Lainnya',
-      date: '4 Desember 2026',
-      amount: 'Rp 1.250.000',
-      icon: Icons.work_outline_rounded,
-      isIncome: true,
-    ),
-  ];
-
-  List<_Transaction> get _visibleTransactions {
+  List<FinanceTransaction> get _visibleTransactions {
     switch (_filter) {
       case _TransactionFilter.semua:
-        return _transactions;
+        return sampleTransactions;
       case _TransactionFilter.pemasukan:
-        return _transactions.where((item) => item.isIncome).toList();
+        return sampleTransactions.where((item) => item.isIncome).toList();
       case _TransactionFilter.pengeluaran:
-        return _transactions.where((item) => !item.isIncome).toList();
+        return sampleTransactions.where((item) => !item.isIncome).toList();
     }
+  }
+
+  void _openTransactions() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const TransactionsPage()));
   }
 
   void _showComingSoon(String feature) {
@@ -124,7 +76,9 @@ class _DashboardPageState extends State<DashboardPage> {
         backgroundColor: Colors.white,
         indicatorColor: const Color(0xFFE3F1E9),
         onDestinationSelected: (index) {
-          if (index != 0) {
+          if (index == 1) {
+            _openTransactions();
+          } else if (index != 0) {
             _showComingSoon(
               const ['Beranda', 'Transaksi', 'Analisis', 'Profil'][index],
             );
@@ -132,11 +86,13 @@ class _DashboardPageState extends State<DashboardPage> {
         },
         destinations: const [
           NavigationDestination(
+            key: Key('nav-home'),
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
             label: 'Beranda',
           ),
           NavigationDestination(
+            key: Key('nav-transactions'),
             icon: Icon(Icons.receipt_long_outlined),
             label: 'Transaksi',
           ),
@@ -419,7 +375,7 @@ class _DashboardPageState extends State<DashboardPage> {
       children: [
         const Expanded(child: _DashboardSectionTitle('Transaksi terbaru')),
         TextButton(
-          onPressed: () => _showComingSoon('Daftar transaksi'),
+          onPressed: _openTransactions,
           child: const Text('Lihat semua'),
         ),
       ],
@@ -499,7 +455,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _buildTransactionTile(_Transaction transaction) {
+  Widget _buildTransactionTile(FinanceTransaction transaction) {
     final amountColor = transaction.isIncome
         ? const Color(0xFF176B52)
         : const Color(0xFF26342C);
@@ -540,7 +496,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 const SizedBox(height: 4),
                 Text(
                   transaction.originalAmount == null
-                      ? '${transaction.category} · ${transaction.date}'
+                      ? '${transaction.isIncome ? 'Pemasukan' : 'Pengeluaran'} · ${transaction.category} · ${transaction.date}'
                       : '${transaction.originalAmount} · ${transaction.date}',
                   style: const TextStyle(
                     color: Color(0xFF88938D),
