@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/transaction_data.dart';
 import 'package:transactionraka_2411533017/transactions_page.dart';
+import 'package:transactionraka_2411533017/profile_page.dart';
 
 class AnalyticsPage extends StatelessWidget {
   const AnalyticsPage({super.key});
@@ -24,6 +25,11 @@ class AnalyticsPage extends StatelessWidget {
     Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const TransactionsPage()));
+  }
+
+  void _openProfile(BuildContext context) {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const ProfilePage()));
   }
 
   @override
@@ -130,9 +136,7 @@ class AnalyticsPage extends StatelessWidget {
           } else if (index == 1) {
             _openTransactions(context);
           } else if (index == 3) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Profil akan segera tersedia.')),
-            );
+            _openProfile(context);
           }
         },
         destinations: const [

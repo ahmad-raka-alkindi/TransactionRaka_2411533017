@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/add_transaction_page.dart';
 import 'package:transactionraka_2411533017/analytics_page.dart';
 import 'package:transactionraka_2411533017/detail_transaction_page.dart';
+import 'package:transactionraka_2411533017/profile_page.dart';
 import 'package:transactionraka_2411533017/transaction_data.dart';
 
 enum _TransactionTypeFilter { semua, pemasukan, pengeluaran }
@@ -42,15 +43,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
     return grouped;
   }
 
-  void _showComingSoon(String feature) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$feature akan segera tersedia.')));
-  }
-
   void _openAnalytics() {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const AnalyticsPage()));
+  }
+
+  void _openProfile() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const ProfilePage()));
   }
 
   @override
@@ -137,10 +137,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
             Navigator.of(context).pop();
           } else if (index == 2) {
             _openAnalytics();
-          } else if (index > 1) {
-            _showComingSoon(
-              const ['Beranda', 'Transaksi', 'Analisis', 'Profil'][index],
-            );
+          } else if (index == 3) {
+            _openProfile();
           }
         },
         destinations: const [

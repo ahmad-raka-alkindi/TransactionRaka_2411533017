@@ -1,0 +1,498 @@
+import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/analytics_page.dart';
+import 'package:transactionraka_2411533017/main.dart';
+import 'package:transactionraka_2411533017/transactions_page.dart';
+
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  bool _transactionReminder = true;
+  bool _monthlyReport = true;
+  String _name = 'Raka Alkindi';
+  String _email = 'raka@email.com';
+
+  void _openTransactions() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const TransactionsPage()));
+  }
+
+  void _openAnalytics() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const AnalyticsPage()));
+  }
+
+  Future<void> _editProfile() async {
+    final nameController = TextEditingController(text: _name);
+    final emailController = TextEditingController(text: _email);
+    var editedName = _name;
+    var editedEmail = _email;
+    bool? saved;
+
+    saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Edit profil'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                key: const Key('profileNameField'),
+                controller: nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Nama',
+                  prefixIcon: Icon(Icons.person_outline_rounded),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('profileEmailField'),
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              key: const Key('saveProfileButton'),
+              onPressed: () {
+                editedName = nameController.text;
+                editedEmail = emailController.text;
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (saved == true && mounted) {
+      setState(() {
+        _name = editedName.trim().isEmpty ? _name : editedName.trim();
+        _email = editedEmail.trim().isEmpty ? _email : editedEmail.trim();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profil berhasil diperbarui.')),
+      );
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      nameController.dispose();
+      emailController.dispose();
+    });
+  }
+
+  Future<void> _confirmLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Keluar dari akun?'),
+          content: const Text(
+            'Anda harus masuk kembali untuk mengakses aplikasi.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              key: const Key('confirmLogoutButton'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFB84C4C),
+              ),
+              child: const Text('Keluar'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true && mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+        (route) => false,
+      );
+    }
+  }
+
+  void _showComingSoon(String feature) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$feature akan segera tersedia.')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 4,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Profil',
+              style: TextStyle(
+                color: Color(0xFF1E3029),
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            SizedBox(height: 2),
+            Text(
+              'Pengaturan akun',
+              style: TextStyle(color: Color(0xFF77847D), fontSize: 11),
+            ),
+          ],
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildProfileCard(),
+                  const SizedBox(height: 18),
+                  _buildAccountSection(),
+                  const SizedBox(height: 18),
+                  _buildNotificationSection(),
+                  const SizedBox(height: 18),
+                  _buildSupportSection(),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    height: 52,
+                    child: OutlinedButton.icon(
+                      key: const Key('logoutButton'),
+                      onPressed: _confirmLogout,
+                      icon: const Icon(Icons.logout_rounded),
+                      label: const Text(
+                        'Keluar',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFB84C4C),
+                        side: const BorderSide(color: Color(0xFFE6B8B8)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: 3,
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFE3F1E9),
+        onDestinationSelected: (index) {
+          if (index == 0) {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          } else if (index == 1) {
+            _openTransactions();
+          } else if (index == 2) {
+            _openAnalytics();
+          }
+        },
+        destinations: const [
+          NavigationDestination(
+            key: Key('nav-home'),
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Beranda',
+          ),
+          NavigationDestination(
+            key: Key('nav-transactions'),
+            icon: Icon(Icons.receipt_long_outlined),
+            label: 'Transaksi',
+          ),
+          NavigationDestination(
+            key: Key('nav-analytics'),
+            icon: Icon(Icons.insert_chart_outlined_rounded),
+            label: 'Analisis',
+          ),
+          NavigationDestination(
+            key: Key('nav-profile'),
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Profil',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileCard() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE9EDE9)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE3F1E9),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Icon(
+              Icons.person_rounded,
+              color: Color(0xFF176B52),
+              size: 34,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _name,
+                  style: const TextStyle(
+                    color: Color(0xFF1E3029),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  _email,
+                  style: const TextStyle(
+                    color: Color(0xFF77847D),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            key: const Key('editProfileButton'),
+            onPressed: _editProfile,
+            tooltip: 'Edit profil',
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFFF2F6F2),
+              foregroundColor: const Color(0xFF176B52),
+            ),
+            icon: const Icon(Icons.edit_outlined),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccountSection() {
+    return _buildSettingsCard(
+      title: 'Akun',
+      children: [
+        _buildMenuRow(
+          icon: Icons.person_outline_rounded,
+          title: 'Informasi pribadi',
+          subtitle: 'Nama, email, dan nomor telepon',
+          onTap: _editProfile,
+        ),
+        const Divider(height: 1, indent: 58, endIndent: 14),
+        _buildMenuRow(
+          icon: Icons.lock_outline_rounded,
+          title: 'Keamanan',
+          subtitle: 'Kata sandi dan keamanan akun',
+          onTap: () => _showComingSoon('Pengaturan keamanan'),
+        ),
+        const Divider(height: 1, indent: 58, endIndent: 14),
+        _buildMenuRow(
+          icon: Icons.account_balance_wallet_outlined,
+          title: 'Dompet',
+          subtitle: 'Dompet Utama',
+          onTap: () => _showComingSoon('Pengaturan dompet'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNotificationSection() {
+    return _buildSettingsCard(
+      title: 'Notifikasi',
+      children: [
+        SwitchListTile(
+          key: const Key('transactionReminderSwitch'),
+          value: _transactionReminder,
+          activeThumbColor: const Color(0xFF176B52),
+          onChanged: (value) {
+            setState(() => _transactionReminder = value);
+          },
+          secondary: _buildMenuIcon(Icons.notifications_outlined),
+          title: const Text(
+            'Pengingat transaksi',
+            style: TextStyle(
+              color: Color(0xFF26342C),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: const Text(
+            'Ingatkan saat ada transaksi baru',
+            style: TextStyle(color: Color(0xFF77847D), fontSize: 11),
+          ),
+        ),
+        const Divider(height: 1, indent: 58, endIndent: 14),
+        SwitchListTile(
+          key: const Key('monthlyReportSwitch'),
+          value: _monthlyReport,
+          activeThumbColor: const Color(0xFF176B52),
+          onChanged: (value) {
+            setState(() => _monthlyReport = value);
+          },
+          secondary: _buildMenuIcon(Icons.summarize_outlined),
+          title: const Text(
+            'Laporan bulanan',
+            style: TextStyle(
+              color: Color(0xFF26342C),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: const Text(
+            'Ringkasan keuangan setiap bulan',
+            style: TextStyle(color: Color(0xFF77847D), fontSize: 11),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSupportSection() {
+    return _buildSettingsCard(
+      title: 'Lainnya',
+      children: [
+        _buildMenuRow(
+          icon: Icons.help_outline_rounded,
+          title: 'Pusat bantuan',
+          subtitle: 'Pertanyaan yang sering diajukan',
+          onTap: () => _showComingSoon('Pusat bantuan'),
+        ),
+        const Divider(height: 1, indent: 58, endIndent: 14),
+        _buildMenuRow(
+          icon: Icons.info_outline_rounded,
+          title: 'Tentang aplikasi',
+          subtitle: 'Transaction Raka versi 1.0.0',
+          onTap: () => _showComingSoon('Informasi aplikasi'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSettingsCard({
+    required String title,
+    required List<Widget> children,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
+            title,
+            style: const TextStyle(
+              color: Color(0xFF1E3029),
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: Color(0xFFE9EDE9)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: children),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMenuRow({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        child: Row(
+          children: [
+            _buildMenuIcon(icon),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Color(0xFF26342C),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: Color(0xFF77847D),
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF99A49E)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMenuIcon(IconData icon) {
+    return Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2F6F2),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, color: const Color(0xFF176B52), size: 19),
+    );
+  }
+}

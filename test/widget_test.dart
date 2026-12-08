@@ -148,4 +148,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Halo, Raka'), findsOneWidget);
   });
+
+  testWidgets('profile page supports settings and logout', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
+
+    await tester.tap(find.byKey(const Key('nav-profile')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Profil'), findsNWidgets(2));
+    expect(find.text('Raka Pratama'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('editProfileButton')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('profileNameField')),
+      'Raka Updated',
+    );
+    await tester.tap(find.byKey(const Key('saveProfileButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Profil berhasil diperbarui.'), findsOneWidget);
+    expect(find.text('Raka Updated'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('logoutButton')));
+    await tester.tap(find.byKey(const Key('logoutButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmLogoutButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Selamat datang\nkembali'), findsOneWidget);
+  });
 }
