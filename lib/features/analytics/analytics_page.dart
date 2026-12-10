@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:transactionraka_2411533017/transaction_data.dart';
-import 'package:transactionraka_2411533017/transactions_page.dart';
-import 'package:transactionraka_2411533017/profile_page.dart';
+import 'package:transactionraka_2411533017/data/transaction_data.dart';
+import 'package:transactionraka_2411533017/features/profile/profile_page.dart';
+import 'package:transactionraka_2411533017/features/transactions/transactions_page.dart';
 
 class AnalyticsPage extends StatefulWidget {
   const AnalyticsPage({super.key});

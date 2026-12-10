@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:transactionraka_2411533017/add_transaction_page.dart';
-import 'package:transactionraka_2411533017/analytics_page.dart';
-import 'package:transactionraka_2411533017/detail_transaction_page.dart';
-import 'package:transactionraka_2411533017/notification_page.dart';
-import 'package:transactionraka_2411533017/profile_page.dart';
-import 'package:transactionraka_2411533017/transaction_data.dart';
-import 'package:transactionraka_2411533017/transactions_page.dart';
+import 'package:transactionraka_2411533017/data/transaction_data.dart';
+import 'package:transactionraka_2411533017/features/analytics/analytics_page.dart';
+import 'package:transactionraka_2411533017/features/profile/notification_page.dart';
+import 'package:transactionraka_2411533017/features/profile/profile_page.dart';
+import 'package:transactionraka_2411533017/features/transactions/add_transaction_page.dart';
+import 'package:transactionraka_2411533017/features/transactions/detail_transaction_page.dart';
+import 'package:transactionraka_2411533017/features/transactions/transactions_page.dart';
 
 enum _TransactionFilter { semua, pemasukan, pengeluaran }
 
@@ -331,10 +331,12 @@ class _DashboardPageState extends State<DashboardPage> {
             color: const Color(0xFFE3F1E9),
             borderRadius: BorderRadius.circular(16),
           ),
-          child: const Icon(
-            Icons.account_balance_wallet_rounded,
-            color: Color(0xFF176B52),
-            size: 25,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.asset(
+              'assets/images/app_logo.jpg',
+              fit: BoxFit.cover,
+            ),
           ),
         ),
         const SizedBox(width: 12),

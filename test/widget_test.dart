@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:transactionraka_2411533017/main.dart';
-import 'package:transactionraka_2411533017/transaction_data.dart';
+import 'package:transactionraka_2411533017/data/transaction_data.dart';
 
 void main() {
   setUp(resetSampleTransactions);

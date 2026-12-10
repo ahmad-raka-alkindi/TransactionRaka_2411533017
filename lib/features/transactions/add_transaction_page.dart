@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:transactionraka_2411533017/transaction_data.dart';
+import 'package:transactionraka_2411533017/data/transaction_data.dart';
 
 class AddTransactionPage extends StatefulWidget {
   const AddTransactionPage({super.key});

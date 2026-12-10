@@ -30,16 +30,19 @@ class AboutPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: const Color(0xFFE9EDE9)),
                 ),
-                child: const Column(
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     CircleAvatar(
                       radius: 38,
                       backgroundColor: Color(0xFFE3F1E9),
-                      child: Icon(
-                        Icons.account_balance_wallet_rounded,
-                        color: Color(0xFF176B52),
-                        size: 40,
+                      child: ClipOval(
+                        child: Image.asset(
+                          'assets/images/app_logo.jpg',
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
                     SizedBox(height: 16),

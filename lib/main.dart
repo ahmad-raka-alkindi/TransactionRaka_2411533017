@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:transactionraka_2411533017/dashboard_page.dart';
+import 'package:transactionraka_2411533017/features/dashboard/dashboard_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -220,10 +220,12 @@ class _LoginPageState extends State<LoginPage> {
                           color: const Color(0xFFE3F1E9),
                           borderRadius: BorderRadius.circular(19),
                         ),
-                        child: const Icon(
-                          Icons.account_balance_wallet_rounded,
-                          color: Color(0xFF176B52),
-                          size: 30,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(19),
+                          child: Image.asset(
+                            'assets/images/app_logo.jpg',
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
                     ),

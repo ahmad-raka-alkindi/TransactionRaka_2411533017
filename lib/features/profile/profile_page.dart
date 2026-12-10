@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:transactionraka_2411533017/about_page.dart';
-import 'package:transactionraka_2411533017/analytics_page.dart';
-import 'package:transactionraka_2411533017/help_page.dart';
+import 'package:transactionraka_2411533017/features/analytics/analytics_page.dart';
+import 'package:transactionraka_2411533017/features/profile/about_page.dart';
+import 'package:transactionraka_2411533017/features/profile/help_page.dart';
+import 'package:transactionraka_2411533017/features/profile/security_page.dart';
+import 'package:transactionraka_2411533017/features/profile/wallet_page.dart';
+import 'package:transactionraka_2411533017/features/transactions/transactions_page.dart';
 import 'package:transactionraka_2411533017/main.dart';
-import 'package:transactionraka_2411533017/security_page.dart';
-import 'package:transactionraka_2411533017/transactions_page.dart';
-import 'package:transactionraka_2411533017/wallet_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});

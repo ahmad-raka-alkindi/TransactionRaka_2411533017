@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:transactionraka_2411533017/add_transaction_page.dart';
-import 'package:transactionraka_2411533017/analytics_page.dart';
-import 'package:transactionraka_2411533017/detail_transaction_page.dart';
-import 'package:transactionraka_2411533017/profile_page.dart';
-import 'package:transactionraka_2411533017/transaction_data.dart';
+import 'package:transactionraka_2411533017/data/transaction_data.dart';
+import 'package:transactionraka_2411533017/features/analytics/analytics_page.dart';
+import 'package:transactionraka_2411533017/features/profile/profile_page.dart';
+import 'package:transactionraka_2411533017/features/transactions/add_transaction_page.dart';
+import 'package:transactionraka_2411533017/features/transactions/detail_transaction_page.dart';
 
 enum _TransactionTypeFilter { semua, pemasukan, pengeluaran }
 
