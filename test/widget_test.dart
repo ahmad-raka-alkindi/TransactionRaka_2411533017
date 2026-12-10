@@ -312,6 +312,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp());
 
+    await tester.ensureVisible(find.text('Lupa kata sandi?'));
     await tester.tap(find.text('Lupa kata sandi?'));
     await tester.pumpAndSettle();
     await tester.enterText(

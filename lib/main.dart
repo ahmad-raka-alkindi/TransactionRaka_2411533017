@@ -196,99 +196,161 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    const inkColor = Color(0xFF1E3029);
-    const mutedColor = Color(0xFF77847D);
-
     return Scaffold(
+      backgroundColor: const Color(0xFFF4F7F5),
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: Alignment.center,
-                      child: Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE3F1E9),
-                          borderRadius: BorderRadius.circular(19),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(19),
-                          child: Image.asset(
-                            'assets/images/app_logo.jpg',
-                            fit: BoxFit.cover,
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    height: 232,
+                    padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF218363), Color(0xFF10543F)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(28),
+                    ),
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          right: -54,
+                          top: -94,
+                          child: Container(
+                            width: 210,
+                            height: 210,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.06),
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         ),
-                      ),
+                        Positioned(
+                          right: 48,
+                          bottom: -132,
+                          child: Container(
+                            width: 190,
+                            height: 190,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.05),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(15),
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Image.asset(
+                                    'assets/images/app_logo.jpg',
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                                const SizedBox(width: 11),
+                                const Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Transaction Raka',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      'KEUANGAN PRIBADI',
+                                      style: TextStyle(
+                                        color: Color(0xFFCBE5D8),
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 1.1,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            const Text(
+                              'Keuangan lebih\nteratur, setiap hari.',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 27,
+                                height: 1.15,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.6,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            const Text(
+                              'Catat, pantau, dan rencanakan keuanganmu.',
+                              style: TextStyle(
+                                color: Color(0xFFD8EAE1),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 15),
-                    const Text(
-                      'Transaction Raka',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: inkColor,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 36),
-                    const Text(
-                      'Selamat datang\nkembali',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: inkColor,
-                        fontSize: 32,
-                        height: 1.18,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -1,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Masuk untuk mengelola keuanganmu dengan lebih mudah.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: mutedColor,
-                        fontSize: 14,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                    Container(
-                      padding: const EdgeInsets.all(22),
+                  ),
+                  const SizedBox(height: 18),
+                  Form(
+                    key: _formKey,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: const Color(0xFFE9EDE9)),
+                        border: Border.all(color: const Color(0xFFE7ECE8)),
                         boxShadow: const [
                           BoxShadow(
-                            color: Color(0x0C20382D),
-                            blurRadius: 28,
-                            offset: Offset(0, 12),
+                            color: Color(0x0D20382D),
+                            blurRadius: 24,
+                            offset: Offset(0, 9),
                           ),
                         ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          const SizedBox(height: 5),
+                          const Text(
+                            'Masuk untuk melanjutkan ke akunmu.',
+                            style: TextStyle(
+                              color: Color(0xFF77847D),
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 22),
                           const Text(
                             'Email',
                             style: TextStyle(
-                              color: inkColor,
-                              fontSize: 13,
+                              color: Color(0xFF34463C),
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 9),
+                          const SizedBox(height: 7),
                           TextFormField(
                             key: const Key('emailField'),
                             controller: _emailController,
@@ -296,7 +358,7 @@ class _LoginPageState extends State<LoginPage> {
                             textInputAction: TextInputAction.next,
                             autofillHints: const [AutofillHints.email],
                             decoration: const InputDecoration(
-                              hintText: 'nama@email.com',
+                              hintText: ' ',
                               prefixIcon: Icon(Icons.mail_outline_rounded),
                             ),
                             validator: (value) {
@@ -309,16 +371,16 @@ class _LoginPageState extends State<LoginPage> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 16),
                           const Text(
                             'Kata sandi',
                             style: TextStyle(
-                              color: inkColor,
-                              fontSize: 13,
+                              color: Color(0xFF34463C),
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 9),
+                          const SizedBox(height: 7),
                           TextFormField(
                             key: const Key('passwordField'),
                             controller: _passwordController,
@@ -328,7 +390,9 @@ class _LoginPageState extends State<LoginPage> {
                             onFieldSubmitted: (_) => _submit(),
                             decoration: InputDecoration(
                               hintText: 'Masukkan kata sandi',
-                              prefixIcon: const Icon(Icons.lock_outline),
+                              prefixIcon: const Icon(
+                                Icons.lock_outline_rounded,
+                              ),
                               suffixIcon: IconButton(
                                 tooltip: _obscurePassword
                                     ? 'Tampilkan kata sandi'
@@ -368,12 +432,12 @@ class _LoginPageState extends State<LoginPage> {
                                   },
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 7),
                               const Text(
                                 'Ingat saya',
                                 style: TextStyle(
-                                  color: mutedColor,
-                                  fontSize: 13,
+                                  color: Color(0xFF77847D),
+                                  fontSize: 12,
                                 ),
                               ),
                               const Spacer(),
@@ -385,11 +449,14 @@ class _LoginPageState extends State<LoginPage> {
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
-                                child: const Text('Lupa kata sandi?'),
+                                child: const Text(
+                                  'Lupa kata sandi?',
+                                  style: TextStyle(fontSize: 12),
+                                ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 17),
+                          const SizedBox(height: 12),
                           SizedBox(
                             height: 52,
                             child: FilledButton(
@@ -398,38 +465,63 @@ class _LoginPageState extends State<LoginPage> {
                                 backgroundColor: const Color(0xFF176B52),
                                 foregroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(15),
                                 ),
                                 textStyle: const TextStyle(
                                   fontSize: 15,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                               child: const Text('Masuk'),
                             ),
                           ),
+                          const SizedBox(height: 14),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text(
+                                'Belum punya akun?',
+                                style: TextStyle(
+                                  color: Color(0xFF77847D),
+                                  fontSize: 13,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _showRegister,
+                                child: const Text(
+                                  'Daftar',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          'Belum punya akun?',
-                          style: TextStyle(color: mutedColor, fontSize: 14),
+                  ),
+                  const SizedBox(height: 18),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.verified_user_outlined,
+                        color: Color(0xFF176B52),
+                        size: 15,
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'Akses akunmu dengan aman',
+                        style: TextStyle(
+                          color: Color(0xFF77847D),
+                          fontSize: 11,
                         ),
-                        TextButton(
-                          onPressed: _showRegister,
-                          child: const Text(
-                            'Daftar',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
