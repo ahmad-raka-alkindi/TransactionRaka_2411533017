@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/analytics_page.dart';
 import 'package:transactionraka_2411533017/main.dart';
+import 'package:transactionraka_2411533017/security_page.dart';
 import 'package:transactionraka_2411533017/transactions_page.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -25,6 +26,11 @@ class _ProfilePageState extends State<ProfilePage> {
   void _openAnalytics() {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const AnalyticsPage()));
+  }
+
+  void _openSecurity() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const SecurityPage()));
   }
 
   Future<void> _editProfile() async {
@@ -323,7 +329,7 @@ class _ProfilePageState extends State<ProfilePage> {
           icon: Icons.lock_outline_rounded,
           title: 'Keamanan',
           subtitle: 'Kata sandi dan keamanan akun',
-          onTap: () => _showComingSoon('Pengaturan keamanan'),
+          onTap: _openSecurity,
         ),
         const Divider(height: 1, indent: 58, endIndent: 14),
         _buildMenuRow(

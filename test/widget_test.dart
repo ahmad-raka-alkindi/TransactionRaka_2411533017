@@ -198,4 +198,48 @@ void main() {
 
     expect(find.text('Semua notifikasi sudah dibaca'), findsOneWidget);
   });
+
+  testWidgets('profile security page can change password and 2FA', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
+
+    await tester.tap(find.byKey(const Key('nav-profile')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Keamanan'));
+    await tester.tap(find.text('Keamanan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sesi aktif'), findsOneWidget);
+
+    await tester.tap(find.text('Ubah kata sandi'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('currentPasswordField')),
+      '123456',
+    );
+    await tester.enterText(
+      find.byKey(const Key('newPasswordField')),
+      'passwordbaru',
+    );
+    await tester.enterText(
+      find.byKey(const Key('confirmPasswordField')),
+      'passwordbaru',
+    );
+    await tester.tap(find.byKey(const Key('savePasswordButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kata sandi berhasil diperbarui.'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('twoFactorSwitch')));
+    await tester.tap(find.byKey(const Key('twoFactorSwitch')));
+    await tester.pump();
+
+    final switchTile = tester.widget<SwitchListTile>(
+      find.byKey(const Key('twoFactorSwitch')),
+    );
+    expect(switchTile.value, isTrue);
+  });
 }
