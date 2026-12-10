@@ -18,10 +18,21 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  bool _transactionReminder = true;
-  bool _monthlyReport = true;
-  String _name = 'Raka Pratama';
-  String _email = 'raka@email.com';
+  String _name = 'Pengguna';
+  String _email = '';
+  bool _profileInitialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_profileInitialized) return;
+    final authService = AuthServiceScope.of(context);
+    _name = authService.currentUserDisplayName?.trim().isNotEmpty == true
+        ? authService.currentUserDisplayName!.trim()
+        : 'Pengguna';
+    _email = authService.currentUserEmail ?? '';
+    _profileInitialized = true;
+  }
 
   void _openTransactions() {
     Navigator.of(
@@ -55,13 +66,8 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _editProfile() async {
-    final nameController = TextEditingController(text: _name);
-    final emailController = TextEditingController(text: _email);
-    var editedName = _name;
-    var editedEmail = _email;
-    bool? saved;
-
-    saved = await showDialog<bool>(
+    var updatedName = _name;
+    final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
@@ -69,22 +75,25 @@ class _ProfilePageState extends State<ProfilePage> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
+              TextFormField(
                 key: const Key('profileNameField'),
-                controller: nameController,
+                initialValue: _name,
+                onChanged: (value) => updatedName = value,
                 decoration: const InputDecoration(
                   labelText: 'Nama',
                   prefixIcon: Icon(Icons.person_outline_rounded),
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(
-                key: const Key('profileEmailField'),
-                controller: emailController,
-                keyboardType: TextInputType.emailAddress,
+              InputDecorator(
                 decoration: const InputDecoration(
-                  labelText: 'Email',
+                  labelText: 'Email akun',
                   prefixIcon: Icon(Icons.mail_outline_rounded),
+                  helperText: 'Email dikelola melalui verifikasi Firebase.',
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(_email.isEmpty ? 'Email tidak tersedia' : _email),
                 ),
               ),
             ],
@@ -96,11 +105,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             FilledButton(
               key: const Key('saveProfileButton'),
-              onPressed: () {
-                editedName = nameController.text;
-                editedEmail = emailController.text;
-                Navigator.of(dialogContext).pop(true);
-              },
+              onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Simpan'),
             ),
           ],
@@ -108,20 +113,29 @@ class _ProfilePageState extends State<ProfilePage> {
       },
     );
 
-    if (saved == true && mounted) {
-      setState(() {
-        _name = editedName.trim().isEmpty ? _name : editedName.trim();
-        _email = editedEmail.trim().isEmpty ? _email : editedEmail.trim();
-      });
+    if (saved != true || !mounted) return;
+    updatedName = updatedName.trim();
+    if (updatedName.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Nama tidak boleh kosong.')));
+      return;
+    }
+
+    try {
+      await AuthServiceScope.of(context).updateDisplayName(updatedName);
+      if (!mounted) return;
+      setState(() => _name = updatedName);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Profil berhasil diperbarui.')),
       );
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      final detail = error.message ?? error.code;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memperbarui profil: $detail')),
+      );
     }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      nameController.dispose();
-      emailController.dispose();
-    });
   }
 
   Future<void> _confirmLogout() async {
@@ -360,7 +374,7 @@ class _ProfilePageState extends State<ProfilePage> {
         _buildMenuRow(
           icon: Icons.account_balance_wallet_outlined,
           title: 'Dompet',
-          subtitle: 'Dompet Utama',
+          subtitle: 'Label dompet lokal',
           onTap: _openWallet,
         ),
       ],
@@ -371,14 +385,8 @@ class _ProfilePageState extends State<ProfilePage> {
     return _buildSettingsCard(
       title: 'Notifikasi',
       children: [
-        SwitchListTile(
-          key: const Key('transactionReminderSwitch'),
-          value: _transactionReminder,
-          activeThumbColor: context.appPrimary,
-          onChanged: (value) {
-            setState(() => _transactionReminder = value);
-          },
-          secondary: _buildMenuIcon(Icons.notifications_outlined),
+        ListTile(
+          leading: _buildMenuIcon(Icons.notifications_outlined),
           title: Text(
             'Pengingat transaksi',
             style: TextStyle(
@@ -388,19 +396,13 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           subtitle: Text(
-            'Ingatkan saat ada transaksi baru',
+            'Belum tersedia; notifikasi push belum dikonfigurasi.',
             style: TextStyle(color: context.appMutedText, fontSize: 11),
           ),
         ),
         const Divider(height: 1, indent: 58, endIndent: 14),
-        SwitchListTile(
-          key: const Key('monthlyReportSwitch'),
-          value: _monthlyReport,
-          activeThumbColor: context.appPrimary,
-          onChanged: (value) {
-            setState(() => _monthlyReport = value);
-          },
-          secondary: _buildMenuIcon(Icons.summarize_outlined),
+        ListTile(
+          leading: _buildMenuIcon(Icons.summarize_outlined),
           title: Text(
             'Laporan bulanan',
             style: TextStyle(
@@ -410,7 +412,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           subtitle: Text(
-            'Ringkasan keuangan setiap bulan',
+            'Ringkasan tersedia di halaman Analisis.',
             style: TextStyle(color: context.appMutedText, fontSize: 11),
           ),
         ),

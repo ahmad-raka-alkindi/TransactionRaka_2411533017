@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/services/auth_service.dart';
+import 'package:transactionraka_2411533017/services/wallet_store.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class WalletPage extends StatefulWidget {
@@ -9,23 +11,47 @@ class WalletPage extends StatefulWidget {
 }
 
 class _WalletPageState extends State<WalletPage> {
-  final _wallets = <_Wallet>[
-    const _Wallet(
-      name: 'Dompet Utama',
-      type: 'Tunai',
-      balance: 'Rp 8.290.000',
-      active: true,
-    ),
-    const _Wallet(
-      name: 'Tabungan',
-      type: 'Bank',
-      balance: 'Rp 12.500.000',
-      active: false,
-    ),
-  ];
+  final _walletStore = WalletStore();
+  List<Wallet> _wallets = const [];
+  String? _loadedUserId;
+  String? _loadError;
+  bool _isLoading = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadedUserId != null) return;
+    final userId = AuthServiceScope.of(context).currentUserId;
+    if (userId == null) {
+      _loadedUserId = '';
+      _isLoading = false;
+      _loadError = 'Identitas akun tidak tersedia.';
+      return;
+    }
+    _loadedUserId = userId;
+    _loadWallets(userId);
+  }
+
+  Future<void> _loadWallets(String userId) async {
+    try {
+      await _walletStore.loadForUser(userId);
+      if (!mounted) return;
+      setState(() {
+        _wallets = _walletStore.wallets;
+        _isLoading = false;
+        _loadError = null;
+      });
+    } on WalletStoreException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = error.message;
+      });
+    }
+  }
 
   Future<void> _addWallet() async {
-    final nameController = TextEditingController();
+    var name = '';
     String type = 'Tunai';
     final formKey = GlobalKey<FormState>();
 
@@ -43,7 +69,7 @@ class _WalletPageState extends State<WalletPage> {
                   children: [
                     TextFormField(
                       key: const Key('walletNameField'),
-                      controller: nameController,
+                      onChanged: (value) => name = value,
                       decoration: const InputDecoration(
                         labelText: 'Nama dompet',
                       ),
@@ -96,32 +122,32 @@ class _WalletPageState extends State<WalletPage> {
     );
 
     if (added == true && mounted) {
-      setState(() {
-        _wallets.add(
-          _Wallet(
-            name: nameController.text.trim(),
-            type: type,
-            balance: 'Rp 0',
-            active: false,
+      try {
+        await _walletStore.add(name: name, type: type);
+        if (!mounted) return;
+        setState(() => _wallets = _walletStore.wallets);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Dompet berhasil disimpan di perangkat.'),
           ),
         );
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Dompet berhasil ditambahkan.')),
-      );
+      } on WalletStoreException catch (error) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
     }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      nameController.dispose();
-    });
   }
 
-  void _setActive(int selectedIndex) {
-    setState(() {
-      for (var i = 0; i < _wallets.length; i++) {
-        _wallets[i] = _wallets[i].copyWith(active: i == selectedIndex);
-      }
-    });
+  Future<void> _setActive(Wallet selectedWallet) async {
+    try {
+      await _walletStore.setActive(selectedWallet.id);
+      if (!mounted) return;
+      setState(() => _wallets = _walletStore.wallets);
+    } on WalletStoreException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    }
   }
 
   @override
@@ -157,10 +183,35 @@ class _WalletPageState extends State<WalletPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (var i = 0; i < _wallets.length; i++) ...[
-                      _buildWalletCard(i, _wallets[i]),
-                      if (i != _wallets.length - 1) const SizedBox(height: 12),
-                    ],
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: context.appAccentSurface,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        'Dompet hanya label lokal. Saldo bank tidak disinkronkan dan transaksi tidak memindahkan uang.',
+                        style: TextStyle(
+                          color: context.appText,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (_isLoading)
+                      const Center(child: CircularProgressIndicator())
+                    else if (_loadError != null)
+                      Text(
+                        'Gagal memuat dompet: $_loadError',
+                        style: TextStyle(color: context.appText),
+                      )
+                    else
+                      for (var i = 0; i < _wallets.length; i++) ...[
+                        _buildWalletCard(i, _wallets[i]),
+                        if (i != _wallets.length - 1)
+                          const SizedBox(height: 12),
+                      ],
                   ],
                 ),
               ),
@@ -171,20 +222,20 @@ class _WalletPageState extends State<WalletPage> {
     );
   }
 
-  Widget _buildWalletCard(int index, _Wallet wallet) {
+  Widget _buildWalletCard(int index, Wallet wallet) {
     return Material(
       color: context.appSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
-          color: wallet.active ? context.appPrimary : context.appBorder,
-          width: wallet.active ? 1.5 : 1,
+          color: wallet.isActive ? context.appPrimary : context.appBorder,
+          width: wallet.isActive ? 1.5 : 1,
         ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('walletItem$index'),
-        onTap: () => _setActive(index),
+        onTap: () => _setActive(wallet),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -216,7 +267,7 @@ class _WalletPageState extends State<WalletPage> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${wallet.type} · ${wallet.balance}',
+                      wallet.type,
                       style: TextStyle(
                         color: context.appMutedText,
                         fontSize: 12,
@@ -225,7 +276,7 @@ class _WalletPageState extends State<WalletPage> {
                   ],
                 ),
               ),
-              if (wallet.active)
+              if (wallet.isActive)
                 const Icon(Icons.check_circle_rounded, color: Color(0xFF176B52))
               else
                 const Icon(
@@ -236,29 +287,6 @@ class _WalletPageState extends State<WalletPage> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _Wallet {
-  const _Wallet({
-    required this.name,
-    required this.type,
-    required this.balance,
-    required this.active,
-  });
-
-  final String name;
-  final String type;
-  final String balance;
-  final bool active;
-
-  _Wallet copyWith({bool? active}) {
-    return _Wallet(
-      name: name,
-      type: type,
-      balance: balance,
-      active: active ?? this.active,
     );
   }
 }

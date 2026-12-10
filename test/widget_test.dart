@@ -7,14 +7,24 @@ import 'package:transactionraka_2411533017/main.dart';
 import 'package:transactionraka_2411533017/services/auth_service.dart';
 import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
 import 'package:transactionraka_2411533017/services/finance_transaction_store.dart';
+import 'package:transactionraka_2411533017/services/wallet_store.dart';
 
 const _testAuthService = _TestAuthService();
 
 class _TestAuthService implements AuthService {
   const _TestAuthService();
 
+  static String? updatedDisplayName;
+  static String? changedPassword;
+
   @override
   String? get currentUserId => 'test-user';
+
+  @override
+  String? get currentUserDisplayName => updatedDisplayName ?? 'Raka Pratama';
+
+  @override
+  String? get currentUserEmail => 'raka@email.com';
 
   @override
   Future<void> signIn({
@@ -31,6 +41,19 @@ class _TestAuthService implements AuthService {
 
   @override
   Future<void> sendPasswordResetEmail({required String email}) async {}
+
+  @override
+  Future<void> updateDisplayName(String name) async {
+    updatedDisplayName = name;
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    changedPassword = newPassword;
+  }
 
   @override
   Future<void> signOut() async {}
@@ -51,6 +74,8 @@ class _TestExchangeRateService implements ExchangeRateService {
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    _TestAuthService.updatedDisplayName = null;
+    _TestAuthService.changedPassword = null;
   });
 
   test(
@@ -134,6 +159,33 @@ void main() {
       expect(
         reloadedStore.transactions.any((item) => item.id == 'sample-salary'),
         isTrue,
+      );
+    },
+  );
+
+  test(
+    'wallet store persists wallets and the active selection per account',
+    () async {
+      final store = WalletStore();
+      await store.loadForUser('user-one');
+      await store.add(name: 'Dana Darurat', type: 'E-Wallet');
+      final newWallet = store.wallets.last;
+      await store.setActive(newWallet.id);
+
+      final reloadedStore = WalletStore();
+      await reloadedStore.loadForUser('user-one');
+      expect(reloadedStore.wallets.last.name, 'Dana Darurat');
+      expect(reloadedStore.wallets.last.isActive, isTrue);
+      expect(
+        reloadedStore.wallets.where((wallet) => wallet.isActive),
+        hasLength(1),
+      );
+
+      final otherUserStore = WalletStore();
+      await otherUserStore.loadForUser('user-two');
+      expect(
+        otherUserStore.wallets.any((wallet) => wallet.name == 'Dana Darurat'),
+        isFalse,
       );
     },
   );
@@ -223,7 +275,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Detail transaksi'), findsOneWidget);
-    expect(find.text('Dompet Utama'), findsOneWidget);
+    expect(find.text('Lokal'), findsOneWidget);
     expect(find.byKey(const Key('downloadReceiptButton')), findsOneWidget);
   });
 
@@ -342,6 +394,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Profil berhasil diperbarui.'), findsOneWidget);
     expect(find.text('Raka Updated'), findsOneWidget);
+    expect(_TestAuthService.updatedDisplayName, 'Raka Updated');
 
     await tester.ensureVisible(find.byKey(const Key('logoutButton')));
     await tester.tap(find.byKey(const Key('logoutButton')));
@@ -380,67 +433,63 @@ void main() {
     );
   });
 
-  testWidgets('notification center supports marking notifications as read', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const MyApp(authService: _testAuthService));
-    await openDashboard(tester);
+  testWidgets(
+    'notification center explains that push notifications are unavailable',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp(authService: _testAuthService));
+      await openDashboard(tester);
 
-    await tester.tap(find.byTooltip('Notifikasi'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Notifikasi'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Notifikasi'), findsOneWidget);
-    expect(find.text('2 notifikasi belum dibaca'), findsOneWidget);
+      expect(find.text('Notifikasi'), findsOneWidget);
+      expect(find.text('Notifikasi belum tersedia'), findsOneWidget);
+      expect(find.byKey(const Key('markAllNotificationsRead')), findsNothing);
+    },
+  );
 
-    await tester.tap(find.byKey(const Key('markAllNotificationsRead')));
-    await tester.pump();
+  testWidgets(
+    'profile security page changes password and marks 2FA unavailable',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp(authService: _testAuthService));
+      await openDashboard(tester);
 
-    expect(find.text('Semua notifikasi sudah dibaca'), findsOneWidget);
-  });
+      await tester.tap(find.byKey(const Key('nav-profile')));
+      await tester.pumpAndSettle();
 
-  testWidgets('profile security page can change password and 2FA', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const MyApp(authService: _testAuthService));
-    await openDashboard(tester);
+      await tester.ensureVisible(find.text('Keamanan'));
+      await tester.tap(find.text('Keamanan'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('nav-profile')));
-    await tester.pumpAndSettle();
+      expect(find.text('Sesi aktif'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Keamanan'));
-    await tester.tap(find.text('Keamanan'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Ubah kata sandi'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('currentPasswordField')),
+        '123456',
+      );
+      await tester.enterText(
+        find.byKey(const Key('newPasswordField')),
+        'passwordbaru',
+      );
+      await tester.enterText(
+        find.byKey(const Key('confirmPasswordField')),
+        'passwordbaru',
+      );
+      await tester.tap(find.byKey(const Key('savePasswordButton')));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Sesi aktif'), findsOneWidget);
+      expect(find.text('Kata sandi berhasil diperbarui.'), findsOneWidget);
+      expect(_TestAuthService.changedPassword, 'passwordbaru');
 
-    await tester.tap(find.text('Ubah kata sandi'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('currentPasswordField')),
-      '123456',
-    );
-    await tester.enterText(
-      find.byKey(const Key('newPasswordField')),
-      'passwordbaru',
-    );
-    await tester.enterText(
-      find.byKey(const Key('confirmPasswordField')),
-      'passwordbaru',
-    );
-    await tester.tap(find.byKey(const Key('savePasswordButton')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Kata sandi berhasil diperbarui.'), findsOneWidget);
-
-    await tester.ensureVisible(find.byKey(const Key('twoFactorSwitch')));
-    await tester.tap(find.byKey(const Key('twoFactorSwitch')));
-    await tester.pump();
-
-    final switchTile = tester.widget<SwitchListTile>(
-      find.byKey(const Key('twoFactorSwitch')),
-    );
-    expect(switchTile.value, isTrue);
-  });
+      expect(find.byKey(const Key('twoFactorUnavailable')), findsOneWidget);
+      expect(
+        find.text('Belum tersedia untuk konfigurasi Firebase saat ini.'),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('wallet page can add and switch active wallet', (
     WidgetTester tester,
@@ -470,7 +519,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Dana Darurat'), findsOneWidget);
-    expect(find.text('Dompet berhasil ditambahkan.'), findsOneWidget);
+    expect(find.text('Dompet berhasil disimpan di perangkat.'), findsOneWidget);
   });
 
   testWidgets('support and about pages can be opened from profile', (

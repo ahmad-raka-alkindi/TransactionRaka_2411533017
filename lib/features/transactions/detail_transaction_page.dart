@@ -250,8 +250,8 @@ class DetailTransactionPage extends StatelessWidget {
                         ),
                         _buildDetailRow(
                           context,
-                          'Metode',
-                          'Dompet Utama',
+                          'Pencatatan',
+                          'Lokal',
                           Icons.account_balance_wallet_outlined,
                         ),
                       ],

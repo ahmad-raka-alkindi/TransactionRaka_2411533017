@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 abstract interface class AuthService {
   String? get currentUserId;
+  String? get currentUserDisplayName;
+  String? get currentUserEmail;
 
   Future<void> signIn({required String email, required String password});
 
@@ -13,6 +15,13 @@ abstract interface class AuthService {
   });
 
   Future<void> sendPasswordResetEmail({required String email});
+
+  Future<void> updateDisplayName(String name);
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
 
   Future<void> signOut();
 }
@@ -25,6 +34,12 @@ class FirebaseEmailAuthService implements AuthService {
 
   @override
   String? get currentUserId => _firebaseAuth.currentUser?.uid;
+
+  @override
+  String? get currentUserDisplayName => _firebaseAuth.currentUser?.displayName;
+
+  @override
+  String? get currentUserEmail => _firebaseAuth.currentUser?.email;
 
   @override
   Future<void> signIn({required String email, required String password}) async {
@@ -57,6 +72,37 @@ class FirebaseEmailAuthService implements AuthService {
   @override
   Future<void> sendPasswordResetEmail({required String email}) {
     return _firebaseAuth.sendPasswordResetEmail(email: email);
+  }
+
+  @override
+  Future<void> updateDisplayName(String name) async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(
+        code: 'user-not-found',
+        message: 'Tidak ada akun yang sedang masuk.',
+      );
+    }
+    await user.updateDisplayName(name);
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = _firebaseAuth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) {
+      throw FirebaseAuthException(
+        code: 'user-not-found',
+        message: 'Akun email tidak ditemukan.',
+      );
+    }
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: email, password: currentPassword),
+    );
+    await user.updatePassword(newPassword);
   }
 
   @override

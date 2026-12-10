@@ -1,4 +1,6 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/services/auth_service.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class SecurityPage extends StatefulWidget {
@@ -9,14 +11,10 @@ class SecurityPage extends StatefulWidget {
 }
 
 class _SecurityPageState extends State<SecurityPage> {
-  bool _twoFactorEnabled = false;
-
   Future<void> _changePassword() async {
     final formKey = GlobalKey<FormState>();
-    final currentController = TextEditingController();
-    final newController = TextEditingController();
-    final confirmController = TextEditingController();
-
+    var currentPassword = '';
+    var newPassword = '';
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -29,8 +27,8 @@ class _SecurityPageState extends State<SecurityPage> {
               children: [
                 TextFormField(
                   key: const Key('currentPasswordField'),
-                  controller: currentController,
                   obscureText: true,
+                  onChanged: (value) => currentPassword = value,
                   decoration: const InputDecoration(
                     labelText: 'Kata sandi saat ini',
                   ),
@@ -40,30 +38,26 @@ class _SecurityPageState extends State<SecurityPage> {
                 const SizedBox(height: 12),
                 TextFormField(
                   key: const Key('newPasswordField'),
-                  controller: newController,
                   obscureText: true,
+                  onChanged: (value) => newPassword = value,
                   decoration: const InputDecoration(
                     labelText: 'Kata sandi baru',
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) return 'Wajib diisi';
-                    if (value.length < 6) {
-                      return 'Minimal 6 karakter';
-                    }
+                    if (value.length < 6) return 'Minimal 6 karakter';
                     return null;
                   },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   key: const Key('confirmPasswordField'),
-                  controller: confirmController,
                   obscureText: true,
                   decoration: const InputDecoration(
                     labelText: 'Konfirmasi kata sandi',
                   ),
-                  validator: (value) => value != newController.text
-                      ? 'Kata sandi tidak sama'
-                      : null,
+                  validator: (value) =>
+                      value != newPassword ? 'Kata sandi tidak sama' : null,
                 ),
               ],
             ),
@@ -87,17 +81,31 @@ class _SecurityPageState extends State<SecurityPage> {
       },
     );
 
-    if (saved == true && mounted) {
+    if (saved != true || !mounted) return;
+    try {
+      await AuthServiceScope.of(context).changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Kata sandi berhasil diperbarui.')),
       );
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      final message = switch (error.code) {
+        'wrong-password' ||
+        'invalid-credential' => 'Kata sandi saat ini tidak sesuai.',
+        'weak-password' => 'Kata sandi baru terlalu lemah.',
+        'requires-recent-login' => 'Masuk kembali sebelum mengubah kata sandi.',
+        'network-request-failed' =>
+          'Tidak dapat terhubung. Periksa koneksi internet Anda.',
+        _ => error.message ?? error.code,
+      };
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal mengubah kata sandi: $message')),
+      );
     }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      currentController.dispose();
-      newController.dispose();
-      confirmController.dispose();
-    });
   }
 
   @override
@@ -129,7 +137,7 @@ class _SecurityPageState extends State<SecurityPage> {
                       _buildMenuRow(
                         icon: Icons.lock_reset_rounded,
                         title: 'Ubah kata sandi',
-                        subtitle: 'Terakhir diubah 30 hari lalu',
+                        subtitle: 'Perbarui kata sandi akun Firebase ini.',
                         onTap: _changePassword,
                       ),
                     ],
@@ -138,23 +146,9 @@ class _SecurityPageState extends State<SecurityPage> {
                   _buildSection(
                     title: 'Verifikasi',
                     children: [
-                      SwitchListTile(
-                        key: const Key('twoFactorSwitch'),
-                        value: _twoFactorEnabled,
-                        activeThumbColor: context.appPrimary,
-                        onChanged: (value) {
-                          setState(() => _twoFactorEnabled = value);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                value
-                                    ? 'Verifikasi dua langkah diaktifkan.'
-                                    : 'Verifikasi dua langkah dinonaktifkan.',
-                              ),
-                            ),
-                          );
-                        },
-                        secondary: _buildIcon(Icons.verified_user_outlined),
+                      ListTile(
+                        key: const Key('twoFactorUnavailable'),
+                        leading: _buildIcon(Icons.verified_user_outlined),
                         title: Text(
                           'Verifikasi dua langkah',
                           style: TextStyle(
@@ -164,7 +158,7 @@ class _SecurityPageState extends State<SecurityPage> {
                           ),
                         ),
                         subtitle: Text(
-                          'Tambahan keamanan saat masuk',
+                          'Belum tersedia untuk konfigurasi Firebase saat ini.',
                           style: TextStyle(
                             color: context.appMutedText,
                             fontSize: 11,
@@ -178,13 +172,8 @@ class _SecurityPageState extends State<SecurityPage> {
                     title: 'Sesi aktif',
                     children: [
                       _buildSessionRow(
-                        title: 'Perangkat ini',
-                        subtitle: 'Android - aktif sekarang',
-                      ),
-                      const Divider(height: 1, indent: 58, endIndent: 14),
-                      _buildSessionRow(
-                        title: 'Chrome',
-                        subtitle: 'Windows - aktif 2 hari lalu',
+                        title: 'Manajemen sesi',
+                        subtitle: 'Daftar perangkat masuk belum tersedia di aplikasi.',
                       ),
                     ],
                   ),
