@@ -13,7 +13,7 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   bool _transactionReminder = true;
   bool _monthlyReport = true;
-  String _name = 'Raka Alkindi';
+  String _name = 'Raka Pratama';
   String _email = 'raka@email.com';
 
   void _openTransactions() {

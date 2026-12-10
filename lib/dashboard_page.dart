@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/add_transaction_page.dart';
 import 'package:transactionraka_2411533017/analytics_page.dart';
 import 'package:transactionraka_2411533017/detail_transaction_page.dart';
+import 'package:transactionraka_2411533017/notification_page.dart';
 import 'package:transactionraka_2411533017/profile_page.dart';
 import 'package:transactionraka_2411533017/transaction_data.dart';
 import 'package:transactionraka_2411533017/transactions_page.dart';
@@ -44,6 +45,12 @@ class _DashboardPageState extends State<DashboardPage> {
   void _openProfile() {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const ProfilePage()));
+  }
+
+  void _openNotifications() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const NotificationPage()));
   }
 
   Future<void> _openAddTransaction() async {
@@ -175,7 +182,7 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         ),
         IconButton(
-          onPressed: () => _showComingSoon('Notifikasi'),
+          onPressed: _openNotifications,
           tooltip: 'Notifikasi',
           style: IconButton.styleFrom(
             backgroundColor: Colors.white,

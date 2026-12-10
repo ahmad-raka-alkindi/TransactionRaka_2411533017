@@ -180,4 +180,22 @@ void main() {
 
     expect(find.text('Selamat datang\nkembali'), findsOneWidget);
   });
+
+  testWidgets('notification center supports marking notifications as read', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
+
+    await tester.tap(find.byTooltip('Notifikasi'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Notifikasi'), findsOneWidget);
+    expect(find.text('2 notifikasi belum dibaca'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('markAllNotificationsRead')));
+    await tester.pump();
+
+    expect(find.text('Semua notifikasi sudah dibaca'), findsOneWidget);
+  });
 }
