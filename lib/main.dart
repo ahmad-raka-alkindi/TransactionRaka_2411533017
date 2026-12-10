@@ -5,6 +5,7 @@ import 'package:transactionraka_2411533017/firebase_options.dart';
 import 'package:transactionraka_2411533017/features/dashboard/dashboard_page.dart';
 import 'package:transactionraka_2411533017/services/auth_service.dart';
 import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
+import 'package:transactionraka_2411533017/services/finance_transaction_store.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 Future<void> main() async {
@@ -33,11 +34,13 @@ class _MyAppState extends State<MyApp> {
       : null;
   late final ExchangeRateService _exchangeRateService =
       widget.exchangeRateService ?? _ownedExchangeRateService!;
+  final _financeTransactionStore = FinanceTransactionStore();
 
   @override
   void dispose() {
     _themeMode.dispose();
     _ownedExchangeRateService?.dispose();
+    _financeTransactionStore.dispose();
     super.dispose();
   }
 
@@ -53,19 +56,22 @@ class _MyAppState extends State<MyApp> {
           authService: _authService,
           child: ExchangeRateServiceScope(
             exchangeRateService: _exchangeRateService,
-            child: MaterialApp(
-              title: 'Transaction Raka',
-              debugShowCheckedModeBanner: false,
-              themeMode: themeMode,
-              theme: _buildTheme(
-                brightness: Brightness.light,
-                primaryColor: primaryColor,
+            child: FinanceTransactionStoreScope(
+              store: _financeTransactionStore,
+              child: MaterialApp(
+                title: 'Transaction Raka',
+                debugShowCheckedModeBanner: false,
+                themeMode: themeMode,
+                theme: _buildTheme(
+                  brightness: Brightness.light,
+                  primaryColor: primaryColor,
+                ),
+                darkTheme: _buildTheme(
+                  brightness: Brightness.dark,
+                  primaryColor: primaryColor,
+                ),
+                home: const LoginPage(),
               ),
-              darkTheme: _buildTheme(
-                brightness: Brightness.dark,
-                primaryColor: primaryColor,
-              ),
-              home: const LoginPage(),
             ),
           ),
         ),
@@ -159,12 +165,21 @@ class _LoginPageState extends State<LoginPage> {
 
     setState(() => _isSubmitting = true);
     try {
-      await AuthServiceScope.of(context).signIn(
+      final authService = AuthServiceScope.of(context);
+      final transactionStore = FinanceTransactionStoreScope.of(context);
+      final exchangeRateService = ExchangeRateServiceScope.of(context);
+      await authService.signIn(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
+      final userId = authService.currentUserId;
+      if (userId == null) {
+        throw const FinanceTransactionStoreException(
+          'Akun berhasil masuk, tetapi identitas akun tidak tersedia.',
+        );
+      }
+      await transactionStore.loadForUser(userId);
       if (!mounted) return;
-      final exchangeRateService = ExchangeRateServiceScope.of(context);
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) =>
@@ -173,6 +188,8 @@ class _LoginPageState extends State<LoginPage> {
       );
     } on FirebaseAuthException catch (error) {
       if (mounted) _showMessage(_authenticationErrorMessage(error));
+    } on FinanceTransactionStoreException catch (error) {
+      if (mounted) _showMessage(error.message);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -317,16 +334,34 @@ class _LoginPageState extends State<LoginPage> {
     );
     if (registered == true && mounted) {
       try {
-        await AuthServiceScope.of(context).createAccount(
+        final authService = AuthServiceScope.of(context);
+        final transactionStore = FinanceTransactionStoreScope.of(context);
+        final exchangeRateService = ExchangeRateServiceScope.of(context);
+        await authService.createAccount(
           name: nameController.text.trim(),
           email: emailController.text.trim(),
           password: passwordController.text,
         );
+        final userId = authService.currentUserId;
+        if (userId == null) {
+          throw const FinanceTransactionStoreException(
+            'Akun dibuat, tetapi identitas akun tidak tersedia.',
+          );
+        }
+        await transactionStore.loadForUser(userId);
         if (mounted) {
-          _showMessage('Akun ${nameController.text.trim()} berhasil dibuat.');
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  DashboardPage(exchangeRateService: exchangeRateService),
+            ),
+          );
+          _showMessage('Akun berhasil dibuat dan siap digunakan.');
         }
       } on FirebaseAuthException catch (error) {
         if (mounted) _showMessage(_authenticationErrorMessage(error));
+      } on FinanceTransactionStoreException catch (error) {
+        if (mounted) _showMessage(error.message);
       }
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {

@@ -5,6 +5,7 @@ import 'package:transactionraka_2411533017/features/profile/profile_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/add_transaction_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/detail_transaction_page.dart';
 import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
+import 'package:transactionraka_2411533017/services/finance_transaction_store.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 enum _TransactionTypeFilter { semua, pemasukan, pengeluaran }
@@ -22,7 +23,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   List<FinanceTransaction> get _filteredTransactions {
     final query = _searchController.text.trim().toLowerCase();
-    return sampleTransactions.where((transaction) {
+    return FinanceTransactionStoreScope.of(context).transactions.where((
+      transaction,
+    ) {
       final matchesType = switch (_filter) {
         _TransactionTypeFilter.semua => true,
         _TransactionTypeFilter.pemasukan => transaction.isIncome,
@@ -174,6 +177,22 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   Widget _buildPeriodCard() {
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    final now = DateTime.now();
+    final transactions = FinanceTransactionStoreScope.of(context).transactions;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -201,7 +220,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'DESEMBER 2026',
+                  '${months[now.month - 1].toUpperCase()} ${now.year}',
                   style: TextStyle(
                     color: context.appMutedText,
                     fontSize: 10,
@@ -228,7 +247,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              '4 contoh',
+              '${transactions.length} transaksi',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.primary,
                 fontSize: 11,

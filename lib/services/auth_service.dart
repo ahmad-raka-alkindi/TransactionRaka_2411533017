@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 abstract interface class AuthService {
+  String? get currentUserId;
+
   Future<void> signIn({required String email, required String password});
 
   Future<void> createAccount({
@@ -20,6 +22,9 @@ class FirebaseEmailAuthService implements AuthService {
     : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
 
   final FirebaseAuth _firebaseAuth;
+
+  @override
+  String? get currentUserId => _firebaseAuth.currentUser?.uid;
 
   @override
   Future<void> signIn({required String email, required String password}) async {

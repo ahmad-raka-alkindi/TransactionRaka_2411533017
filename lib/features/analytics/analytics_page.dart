@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
 import 'package:transactionraka_2411533017/features/profile/profile_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/transactions_page.dart';
+import 'package:transactionraka_2411533017/services/finance_transaction_store.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class AnalyticsPage extends StatefulWidget {
@@ -12,11 +13,28 @@ class AnalyticsPage extends StatefulWidget {
 }
 
 class _AnalyticsPageState extends State<AnalyticsPage> {
-  String _period = 'Desember 2026';
+  DateTime _period = DateTime.now();
 
   int _amountValue(FinanceTransaction transaction) {
-    final digits = transaction.amount.replaceAll(RegExp(r'[^0-9]'), '');
-    return int.tryParse(digits) ?? 0;
+    return transaction.amountInIdr;
+  }
+
+  String _formatMonth(DateTime date) {
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    return '${months[date.month - 1]} ${date.year}';
   }
 
   String _formatCurrency(int amount) {
@@ -41,27 +59,33 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   }
 
   Future<void> _selectPeriod() async {
-    final selected = await showModalBottomSheet<String>(
+    final now = DateTime.now();
+    final periods = [
+      for (var monthOffset = 0; monthOffset < 12; monthOffset++)
+        DateTime(now.year, now.month - monthOffset),
+    ];
+    final selected = await showModalBottomSheet<DateTime>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final period in [
-              'Desember 2026',
-              'November 2026',
-              'Oktober 2026',
-            ])
-              ListTile(
-                key: Key('period${period.replaceAll(' ', '')}'),
-                title: Text(period),
-                trailing: _period == period
-                    ? const Icon(Icons.check_circle, color: Color(0xFF176B52))
-                    : null,
-                onTap: () => Navigator.of(sheetContext).pop(period),
-              ),
-          ],
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.6,
+          child: ListView(
+            children: [
+              for (final period in periods)
+                ListTile(
+                  key: Key('period${_formatMonth(period).replaceAll(' ', '')}'),
+                  title: Text(_formatMonth(period)),
+                  trailing:
+                      _period.year == period.year &&
+                          _period.month == period.month
+                      ? const Icon(Icons.check_circle, color: Color(0xFF176B52))
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop(period),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -70,10 +94,17 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final incomeTransactions = sampleTransactions
+    final allTransactions = FinanceTransactionStoreScope.of(context)
+        .transactions;
+    final transactions = allTransactions.where(
+      (transaction) =>
+          transaction.occurredAt.year == _period.year &&
+          transaction.occurredAt.month == _period.month,
+    );
+    final incomeTransactions = transactions
         .where((transaction) => transaction.isIncome)
         .toList();
-    final expenseTransactions = sampleTransactions
+    final expenseTransactions = transactions
         .where((transaction) => !transaction.isIncome)
         .toList();
     final income = incomeTransactions.fold<int>(
@@ -114,7 +145,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             ),
             SizedBox(height: 2),
             Text(
-              _period,
+              _formatMonth(_period),
               style: TextStyle(color: context.appMutedText, fontSize: 11),
             ),
           ],
@@ -139,7 +170,9 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildPeriodLabel(),
+                  _buildPeriodLabel(
+                    incomeTransactions.length + expenseTransactions.length,
+                  ),
                   const SizedBox(height: 16),
                   _buildNetFlowCard(netFlow),
                   const SizedBox(height: 16),
@@ -196,7 +229,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     );
   }
 
-  Widget _buildPeriodLabel() {
+  Widget _buildPeriodLabel(int transactionCount) {
     return Row(
       children: [
         const Icon(
@@ -215,7 +248,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
         ),
         const Spacer(),
         Text(
-          '${sampleTransactions.length} transaksi',
+          '$transactionCount transaksi',
           style: TextStyle(color: context.appMutedText, fontSize: 11),
         ),
       ],
@@ -587,7 +620,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
           SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Analisis dihitung dari transaksi contoh yang tersimpan di aplikasi. Data akan mengikuti sumber transaksi setelah integrasi penyimpanan atau API.',
+              'Analisis dihitung dari catatan transaksi di perangkat, bukan saldo rekening bank.',
               style: TextStyle(
                 color: context.appMutedText,
                 fontSize: 11,

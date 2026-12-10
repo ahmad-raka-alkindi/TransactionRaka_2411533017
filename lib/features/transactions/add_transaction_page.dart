@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
 import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
+import 'package:transactionraka_2411533017/services/finance_transaction_store.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class AddTransactionPage extends StatefulWidget {
-  const AddTransactionPage({required this.exchangeRateService, super.key});
+  const AddTransactionPage({
+    required this.exchangeRateService,
+    this.transaction,
+    super.key,
+  });
 
   final ExchangeRateService exchangeRateService;
+  final FinanceTransaction? transaction;
 
   @override
   State<AddTransactionPage> createState() => _AddTransactionPageState();
@@ -34,6 +40,33 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     'Tagihan',
   ];
   final _incomeCategories = const ['Gaji', 'Freelance', 'Lainnya'];
+
+  @override
+  void initState() {
+    super.initState();
+    final transaction = widget.transaction;
+    if (transaction == null) return;
+
+    _titleController.text = transaction.title;
+    _category = transaction.category;
+    _isIncome = transaction.isIncome;
+    _selectedDate = transaction.occurredAt;
+    _amountController.text = transaction.amountInIdr.toString();
+    final original = transaction.originalAmount;
+    if (original == null) return;
+
+    final parts = original.split(RegExp(r'\s+'));
+    if (parts.length != 2 || !_currencies.contains(parts[1])) return;
+    final originalAmount = double.tryParse(parts[0].replaceAll(',', '.'));
+    if (originalAmount == null) return;
+    _currency = parts[1];
+    _amountController.text = originalAmount.toString();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (mounted) await _loadRates();
+    });
+  }
+
+  static const _currencies = ['IDR', 'USD', 'EUR', 'JPY', 'SGD', 'MYR'];
 
   @override
   void dispose() {
@@ -140,27 +173,47 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
           _selectedDate.month == now.month &&
           _selectedDate.day == now.day;
 
-      sampleTransactions.insert(
-        0,
-        FinanceTransaction(
-          title: _titleController.text.trim(),
-          category: _category,
-          date: isToday
-              ? '${now.hour.toString().padLeft(2, '0')}.${now.minute.toString().padLeft(2, '0')}'
-              : _formatDate(_selectedDate),
-          dateGroup: isToday ? 'Hari ini' : _formatDate(_selectedDate),
-          amount: _formatAmount(amount),
-          icon: _isIncome
-              ? Icons.account_balance_wallet_outlined
-              : Icons.shopping_bag_outlined,
-          isIncome: _isIncome,
-          originalAmount: _currency == 'IDR'
-              ? null
-              : '${originalAmount.toStringAsFixed(_currency == 'JPY' ? 0 : 2)} $_currency',
-        ),
+      if (amount <= 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Nilai transaksi terlalu kecil.')),
+        );
+        return;
+      }
+
+      final transaction = FinanceTransaction(
+        id:
+            widget.transaction?.id ??
+            DateTime.now().microsecondsSinceEpoch.toString(),
+        title: _titleController.text.trim(),
+        category: _category,
+        date: isToday
+            ? '${now.hour.toString().padLeft(2, '0')}.${now.minute.toString().padLeft(2, '0')}'
+            : _formatDate(_selectedDate),
+        dateGroup: isToday ? 'Hari ini' : _formatDate(_selectedDate),
+        occurredAt: isToday ? now : _selectedDate,
+        amount: _formatAmount(amount),
+        icon: _isIncome
+            ? Icons.account_balance_wallet_outlined
+            : Icons.shopping_bag_outlined,
+        isIncome: _isIncome,
+        originalAmount: _currency == 'IDR'
+            ? null
+            : '${originalAmount.toStringAsFixed(originalAmount.truncateToDouble() == originalAmount ? 0 : 2)} $_currency',
       );
 
+      final store = FinanceTransactionStoreScope.of(context);
+      if (widget.transaction == null) {
+        await store.add(transaction);
+      } else {
+        await store.update(transaction);
+      }
+      if (!mounted) return;
       Navigator.of(context).pop(true);
+    } on FinanceTransactionStoreException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -174,7 +227,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       appBar: AppBar(
         titleSpacing: 4,
         title: Text(
-          'Tambah transaksi',
+          widget.transaction == null ? 'Tambah transaksi' : 'Edit transaksi',
           style: TextStyle(
             color: context.appText,
             fontSize: 20,
@@ -410,9 +463,11 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Text(
-                                'Simpan transaksi',
-                                style: TextStyle(
+                            : Text(
+                                widget.transaction == null
+                                    ? 'Simpan transaksi'
+                                    : 'Simpan perubahan',
+                                style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                 ),

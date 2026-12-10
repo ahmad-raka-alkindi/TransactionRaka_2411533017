@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
+import 'package:transactionraka_2411533017/features/transactions/add_transaction_page.dart';
+import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
+import 'package:transactionraka_2411533017/services/finance_transaction_store.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class DetailTransactionPage extends StatelessWidget {
@@ -25,6 +28,66 @@ class DetailTransactionPage extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
+        actions: [
+          IconButton(
+            key: const Key('editTransactionButton'),
+            tooltip: 'Edit transaksi',
+            onPressed: () async {
+              final exchangeRateService = ExchangeRateServiceScope.of(context);
+              final updated = await Navigator.of(context).push<bool>(
+                MaterialPageRoute<bool>(
+                  builder: (_) => AddTransactionPage(
+                    exchangeRateService: exchangeRateService,
+                    transaction: transaction,
+                  ),
+                ),
+              );
+              if (updated == true && context.mounted) {
+                Navigator.of(context).pop(true);
+              }
+            },
+            icon: const Icon(Icons.edit_outlined),
+          ),
+          IconButton(
+            key: const Key('deleteTransactionButton'),
+            tooltip: 'Hapus transaksi',
+            onPressed: () async {
+              final store = FinanceTransactionStoreScope.of(context);
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Hapus transaksi?'),
+                  content: const Text(
+                    'Transaksi ini akan dihapus dari catatan di perangkat.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                      child: const Text('Batal'),
+                    ),
+                    FilledButton(
+                      key: const Key('confirmDeleteTransactionButton'),
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      child: const Text('Hapus'),
+                    ),
+                  ],
+                ),
+              );
+              if (confirmed != true || !context.mounted) return;
+              try {
+                await store.delete(transaction.id);
+                if (context.mounted) Navigator.of(context).pop(true);
+              } on FinanceTransactionStoreException catch (error) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(error.message)));
+                }
+              }
+            },
+            icon: const Icon(Icons.delete_outline_rounded),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -113,7 +176,7 @@ class DetailTransactionPage extends StatelessWidget {
                               ),
                               SizedBox(width: 6),
                               Text(
-                                'Berhasil',
+                                'Tercatat',
                                 style: TextStyle(
                                   color: Color(0xFF176B52),
                                   fontSize: 12,
@@ -232,7 +295,7 @@ class DetailTransactionPage extends StatelessWidget {
                       },
                       icon: const Icon(Icons.download_rounded),
                       label: const Text(
-                        'Unduh bukti transaksi',
+                        'Lihat bukti transaksi',
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                       style: OutlinedButton.styleFrom(

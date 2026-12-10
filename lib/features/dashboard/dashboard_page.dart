@@ -7,6 +7,7 @@ import 'package:transactionraka_2411533017/features/transactions/add_transaction
 import 'package:transactionraka_2411533017/features/transactions/detail_transaction_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/transactions_page.dart';
 import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
+import 'package:transactionraka_2411533017/services/finance_transaction_store.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 enum _TransactionFilter { semua, pemasukan, pengeluaran }
@@ -25,13 +26,14 @@ class _DashboardPageState extends State<DashboardPage> {
   _TransactionFilter _filter = _TransactionFilter.semua;
 
   List<FinanceTransaction> get _visibleTransactions {
+    final transactions = FinanceTransactionStoreScope.of(context).transactions;
     switch (_filter) {
       case _TransactionFilter.semua:
-        return sampleTransactions;
+        return transactions;
       case _TransactionFilter.pemasukan:
-        return sampleTransactions.where((item) => item.isIncome).toList();
+        return transactions.where((item) => item.isIncome).toList();
       case _TransactionFilter.pengeluaran:
-        return sampleTransactions.where((item) => !item.isIncome).toList();
+        return transactions.where((item) => !item.isIncome).toList();
     }
   }
 
@@ -73,92 +75,69 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _showTransfer() async {
-    final amountController = TextEditingController();
-    var destination = 'Tabungan';
-    final confirmed = await showDialog<bool>(
+    await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Transfer'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DropdownButtonFormField<String>(
-              initialValue: destination,
-              decoration: const InputDecoration(labelText: 'Ke dompet'),
-              items: const [
-                DropdownMenuItem(value: 'Tabungan', child: Text('Tabungan')),
-                DropdownMenuItem(
-                  value: 'Dana Darurat',
-                  child: Text('Dana Darurat'),
-                ),
-              ],
-              onChanged: (value) => destination = value ?? destination,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('transferAmountField'),
-              controller: amountController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Jumlah',
-                prefixText: 'Rp ',
-              ),
-            ),
-          ],
+        title: const Text('Transfer antar-dompet'),
+        content: const Text(
+          'Transfer uang belum terhubung ke bank atau dompet digital. '
+          'Tidak ada saldo yang akan dipindahkan.',
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
-          ),
           FilledButton(
-            key: const Key('submitTransferButton'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Transfer'),
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Mengerti'),
           ),
         ],
       ),
     );
-    if (confirmed == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Transfer Rp ${amountController.text.trim()} ke $destination berhasil.',
-          ),
-        ),
-      );
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      amountController.dispose();
-    });
   }
 
   Future<void> _showPayment() async {
     final nameController = TextEditingController();
     final amountController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Pembayaran'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              key: const Key('paymentNameField'),
-              controller: nameController,
-              decoration: const InputDecoration(labelText: 'Nama pembayaran'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('paymentAmountField'),
-              controller: amountController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Jumlah',
-                prefixText: 'Rp ',
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Pembayaran hanya dicatat di aplikasi; uang tidak dikirim.',
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('paymentNameField'),
+                controller: nameController,
+                decoration: const InputDecoration(labelText: 'Nama pembayaran'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Nama pembayaran wajib diisi'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('paymentAmountField'),
+                controller: amountController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Jumlah',
+                  prefixText: 'Rp ',
+                ),
+                validator: (value) {
+                  final amount = int.tryParse(
+                    value?.replaceAll(RegExp(r'[^0-9]'), '') ?? '',
+                  );
+                  if (amount == null) return 'Jumlah wajib diisi';
+                  if (amount <= 0) return 'Jumlah harus lebih dari 0';
+                  return null;
+                },
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -167,20 +146,48 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
           FilledButton(
             key: const Key('submitPaymentButton'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Bayar'),
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.of(dialogContext).pop(true);
+              }
+            },
+            child: const Text('Catat pembayaran'),
           ),
         ],
       ),
     );
     if (confirmed == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Pembayaran ${nameController.text.trim()} sebesar Rp ${amountController.text.trim()} berhasil.',
-          ),
-        ),
+      final now = DateTime.now();
+      final amount = int.parse(
+        amountController.text.replaceAll(RegExp(r'[^0-9]'), ''),
       );
+      final transaction = FinanceTransaction(
+        id: now.microsecondsSinceEpoch.toString(),
+        title: nameController.text.trim(),
+        category: 'Tagihan',
+        date:
+            '${now.hour.toString().padLeft(2, '0')}.${now.minute.toString().padLeft(2, '0')}',
+        dateGroup: 'Hari ini',
+        occurredAt: now,
+        amount: _formatCurrency(amount),
+        icon: Icons.receipt_long_outlined,
+        isIncome: false,
+      );
+      try {
+        await FinanceTransactionStoreScope.of(context).add(transaction);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Pembayaran dicatat ke riwayat transaksi.'),
+            ),
+          );
+        }
+      } on FinanceTransactionStoreException catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(error.message)));
+        }
+      }
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       nameController.dispose();
@@ -429,7 +436,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               SizedBox(height: 2),
               Text(
-                'Ringkasan keuangan · data contoh',
+                'Catatan keuangan pribadimu',
                 style: TextStyle(color: context.appMutedText, fontSize: 12),
               ),
             ],
@@ -450,6 +457,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildBalanceCard() {
+    final transactionStore = FinanceTransactionStoreScope.of(context);
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -519,7 +527,9 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                _showBalance ? 'Rp 8.290.000' : 'Rp ••••••••',
+                _showBalance
+                    ? _formatCurrency(transactionStore.balance)
+                    : 'Rp ••••••••',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 29,
@@ -536,7 +546,9 @@ class _DashboardPageState extends State<DashboardPage> {
                     child: _buildBalanceSummary(
                       icon: Icons.south_west_rounded,
                       label: 'Pemasukan',
-                      amount: _showBalance ? 'Rp 12.500.000' : '••••••••',
+                      amount: _showBalance
+                          ? _formatCurrency(transactionStore.incomeTotal)
+                          : '••••••••',
                       iconColor: const Color(0xFFB5F1CF),
                     ),
                   ),
@@ -550,7 +562,9 @@ class _DashboardPageState extends State<DashboardPage> {
                     child: _buildBalanceSummary(
                       icon: Icons.north_east_rounded,
                       label: 'Pengeluaran',
-                      amount: _showBalance ? 'Rp 4.210.000' : '••••••••',
+                      amount: _showBalance
+                          ? _formatCurrency(transactionStore.expenseTotal)
+                          : '••••••••',
                       iconColor: const Color(0xFFFFD1C7),
                     ),
                   ),
@@ -595,6 +609,16 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
       ],
     );
+  }
+
+  String _formatCurrency(int amount) {
+    final digits = amount.abs().toString();
+    final groups = <String>[];
+    for (var index = digits.length; index > 0; index -= 3) {
+      final start = index - 3 < 0 ? 0 : index - 3;
+      groups.insert(0, digits.substring(start, index));
+    }
+    return '${amount < 0 ? '−' : ''}Rp ${groups.join('.')}';
   }
 
   Widget _buildSectionTitle(String title) {
