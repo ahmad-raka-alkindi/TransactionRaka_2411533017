@@ -6,12 +6,15 @@ import 'package:transactionraka_2411533017/features/profile/profile_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/add_transaction_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/detail_transaction_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/transactions_page.dart';
+import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 enum _TransactionFilter { semua, pemasukan, pengeluaran }
 
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key});
+  const DashboardPage({required this.exchangeRateService, super.key});
+
+  final ExchangeRateService exchangeRateService;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -184,58 +187,130 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<void> _showExchange() async {
     final amountController = TextEditingController(text: '100');
+    var ratesFuture = widget.exchangeRateService.fetchLatestRates();
     var target = 'USD';
-    final confirmed = await showDialog<bool>(
+    await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) {
-          final amount = int.tryParse(amountController.text) ?? 0;
-          final rate = target == 'USD' ? 16400 : 430;
-          final result = amount / rate;
-          final formatted = target == 'USD'
-              ? result.toStringAsFixed(2)
-              : result.toStringAsFixed(0);
           return AlertDialog(
             title: const Text('Kurs mata uang'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  key: const Key('exchangeAmountField'),
-                  controller: amountController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Nilai (Rp)'),
-                  onChanged: (_) => setDialogState(() {}),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: target,
-                  decoration: const InputDecoration(labelText: 'Konversi ke'),
-                  items: const [
-                    DropdownMenuItem(value: 'USD', child: Text('USD')),
-                    DropdownMenuItem(value: 'JPY', child: Text('JPY')),
+            content: FutureBuilder<ExchangeRateSnapshot>(
+              future: ratesFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const SizedBox(
+                    height: 110,
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(snapshot.error.toString()),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () => setDialogState(
+                          () => ratesFuture = widget.exchangeRateService
+                              .fetchLatestRates(),
+                        ),
+                        child: const Text('Coba lagi'),
+                      ),
+                    ],
+                  );
+                }
+
+                final rates = snapshot.data!.rates;
+                final currencies = rates.keys.toList()..sort();
+                if (!rates.containsKey(target)) target = currencies.first;
+                final rate = rates[target]!;
+                final amount =
+                    double.tryParse(
+                      amountController.text.replaceAll(',', '.'),
+                    ) ??
+                    0;
+                final result = amount * rate;
+                final formatted = result.toStringAsFixed(
+                  target == 'JPY' ? 0 : 2,
+                );
+                final rateDate = snapshot.data!.date;
+                final dateLabel =
+                    '${rateDate.day.toString().padLeft(2, '0')}/'
+                    '${rateDate.month.toString().padLeft(2, '0')}/'
+                    '${rateDate.year}';
+
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      key: const Key('exchangeAmountField'),
+                      controller: amountController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Nilai (Rp)',
+                      ),
+                      onChanged: (_) => setDialogState(() {}),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: target,
+                      decoration: const InputDecoration(
+                        labelText: 'Konversi ke',
+                      ),
+                      items: [
+                        for (final currency in currencies)
+                          DropdownMenuItem(
+                            value: currency,
+                            child: Text(currency),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setDialogState(() => target = value);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      '$formatted $target',
+                      key: const Key('exchangeResult'),
+                      style: const TextStyle(
+                        color: Color(0xFF176B52),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '1 $target ≈ Rp ${(1 / rate).toStringAsFixed(0)}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${snapshot.data!.isFromCache ? 'Cache offline' : 'Frankfurter'} · $dateLabel',
+                      key: const Key('exchangeRateSource'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    if (snapshot.data!.warning != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        snapshot.data!.warning!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setDialogState(() => target = value);
-                    }
-                  },
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  '$formatted $target',
-                  key: const Key('exchangeResult'),
-                  style: const TextStyle(
-                    color: Color(0xFF176B52),
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+                );
+              },
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
+                onPressed: () => Navigator.of(dialogContext).pop(),
                 child: const Text('Tutup'),
               ),
             ],
@@ -243,7 +318,6 @@ class _DashboardPageState extends State<DashboardPage> {
         },
       ),
     );
-    if (confirmed == true) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       amountController.dispose();
     });
@@ -785,7 +859,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
                 SizedBox(height: 3),
                 Text(
-                  'Konversi kurs akan tersedia segera',
+                  'Kurs mata uang dari Frankfurter',
                   style: TextStyle(color: context.appMutedText, fontSize: 11),
                 ),
               ],

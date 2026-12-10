@@ -1,13 +1,23 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/firebase_options.dart';
 import 'package:transactionraka_2411533017/features/dashboard/dashboard_page.dart';
+import 'package:transactionraka_2411533017/services/auth_service.dart';
+import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const MyApp());
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.authService, this.exchangeRateService});
+
+  final AuthService? authService;
+  final ExchangeRateService? exchangeRateService;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -15,10 +25,19 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   final _themeMode = ValueNotifier(ThemeMode.light);
+  late final AuthService _authService =
+      widget.authService ?? FirebaseEmailAuthService();
+  late final FrankfurterExchangeRateService? _ownedExchangeRateService =
+      widget.exchangeRateService == null
+      ? FrankfurterExchangeRateService()
+      : null;
+  late final ExchangeRateService _exchangeRateService =
+      widget.exchangeRateService ?? _ownedExchangeRateService!;
 
   @override
   void dispose() {
     _themeMode.dispose();
+    _ownedExchangeRateService?.dispose();
     super.dispose();
   }
 
@@ -30,19 +49,25 @@ class _MyAppState extends State<MyApp> {
       valueListenable: _themeMode,
       builder: (context, themeMode, _) => ThemeModeScope(
         notifier: _themeMode,
-        child: MaterialApp(
-          title: 'Transaction Raka',
-          debugShowCheckedModeBanner: false,
-          themeMode: themeMode,
-          theme: _buildTheme(
-            brightness: Brightness.light,
-            primaryColor: primaryColor,
+        child: AuthServiceScope(
+          authService: _authService,
+          child: ExchangeRateServiceScope(
+            exchangeRateService: _exchangeRateService,
+            child: MaterialApp(
+              title: 'Transaction Raka',
+              debugShowCheckedModeBanner: false,
+              themeMode: themeMode,
+              theme: _buildTheme(
+                brightness: Brightness.light,
+                primaryColor: primaryColor,
+              ),
+              darkTheme: _buildTheme(
+                brightness: Brightness.dark,
+                primaryColor: primaryColor,
+              ),
+              home: const LoginPage(),
+            ),
           ),
-          darkTheme: _buildTheme(
-            brightness: Brightness.dark,
-            primaryColor: primaryColor,
-          ),
-          home: const LoginPage(),
         ),
       ),
     );
@@ -120,6 +145,7 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _rememberMe = true;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -128,17 +154,56 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _submit() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const DashboardPage()),
-    );
+    setState(() => _isSubmitting = true);
+    try {
+      await AuthServiceScope.of(context).signIn(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => DashboardPage(
+            exchangeRateService: ExchangeRateServiceScope.of(context),
+          ),
+        ),
+      );
+    } on FirebaseAuthException catch (error) {
+      if (mounted) _showMessage(_authenticationErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _authenticationErrorMessage(FirebaseAuthException error) {
+    return switch (error.code) {
+      'invalid-email' => 'Format email tidak valid.',
+      'user-not-found' ||
+      'wrong-password' ||
+      'invalid-credential' => 'Email atau kata sandi salah.',
+      'email-already-in-use' => 'Email sudah terdaftar.',
+      'weak-password' =>
+        'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.',
+      'operation-not-allowed' =>
+        'Aktifkan metode Email/Password di Firebase Authentication.',
+      'too-many-requests' =>
+        'Terlalu banyak percobaan. Coba lagi beberapa saat.',
+      'network-request-failed' =>
+        'Tidak dapat terhubung. Periksa koneksi internet Anda.',
+      'user-disabled' => 'Akun ini telah dinonaktifkan.',
+      _ =>
+        error.message == null
+            ? 'Autentikasi gagal (${error.code}).'
+            : 'Autentikasi gagal: ${error.message}',
+    };
   }
 
   Future<void> _showForgotPassword() async {
@@ -170,11 +235,18 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
     if (sent == true && mounted) {
-      _showMessage(
-        emailController.text.trim().isEmpty
-            ? 'Masukkan email untuk menerima tautan reset.'
-            : 'Tautan reset dikirim ke ${emailController.text.trim()}.',
-      );
+      final email = emailController.text.trim();
+      if (email.isEmpty) {
+        _showMessage('Masukkan email untuk menerima tautan reset.');
+      } else {
+        try {
+          await AuthServiceScope.of(context)
+              .sendPasswordResetEmail(email: email);
+          if (mounted) _showMessage('Tautan reset dikirim ke $email.');
+        } on FirebaseAuthException catch (error) {
+          if (mounted) _showMessage(_authenticationErrorMessage(error));
+        }
+      }
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       emailController.dispose();
@@ -244,7 +316,18 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
     if (registered == true && mounted) {
-      _showMessage('Akun ${nameController.text.trim()} berhasil dibuat.');
+      try {
+        await AuthServiceScope.of(context).createAccount(
+          name: nameController.text.trim(),
+          email: emailController.text.trim(),
+          password: passwordController.text,
+        );
+        if (mounted) {
+          _showMessage('Akun ${nameController.text.trim()} berhasil dibuat.');
+        }
+      } on FirebaseAuthException catch (error) {
+        if (mounted) _showMessage(_authenticationErrorMessage(error));
+      }
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       nameController.dispose();
@@ -518,7 +601,7 @@ class _LoginPageState extends State<LoginPage> {
                           SizedBox(
                             height: 52,
                             child: FilledButton(
-                              onPressed: _submit,
+                              onPressed: _isSubmitting ? null : _submit,
                               style: FilledButton.styleFrom(
                                 backgroundColor: Theme.of(context)
                                     .colorScheme
@@ -534,7 +617,15 @@ class _LoginPageState extends State<LoginPage> {
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              child: const Text('Masuk'),
+                              child: _isSubmitting
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Text('Masuk'),
                             ),
                           ),
                           const SizedBox(height: 14),

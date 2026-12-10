@@ -3,6 +3,45 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:transactionraka_2411533017/main.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
+import 'package:transactionraka_2411533017/services/auth_service.dart';
+import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
+
+const _testAuthService = _TestAuthService();
+
+class _TestAuthService implements AuthService {
+  const _TestAuthService();
+
+  @override
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async {}
+
+  @override
+  Future<void> createAccount({
+    required String name,
+    required String email,
+    required String password,
+  }) async {}
+
+  @override
+  Future<void> sendPasswordResetEmail({required String email}) async {}
+
+  @override
+  Future<void> signOut() async {}
+}
+
+const _testExchangeRateService = _TestExchangeRateService();
+
+class _TestExchangeRateService implements ExchangeRateService {
+  const _TestExchangeRateService();
+
+  @override
+  Future<ExchangeRateSnapshot> fetchLatestRates() async => ExchangeRateSnapshot(
+    date: DateTime(2026, 12, 10),
+    rates: {'USD': 0.000061, 'JPY': 0.009},
+  );
+}
 
 void main() {
   setUp(resetSampleTransactions);
@@ -22,7 +61,7 @@ void main() {
   testWidgets('dashboard shows balance and recent transactions', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     expect(find.text('Halo, Raka'), findsOneWidget);
@@ -34,7 +73,7 @@ void main() {
   testWidgets('balance can be hidden and transactions can be filtered', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     await tester.tap(find.byTooltip('Sembunyikan saldo'));
@@ -53,7 +92,7 @@ void main() {
   testWidgets('transaction page supports navigation, search, and filtering', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     await tester.tap(find.byKey(const Key('nav-transactions')));
@@ -83,7 +122,7 @@ void main() {
   testWidgets('transaction detail page can be opened', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     final transactionTitle = find.text('Gaji Bulanan');
@@ -99,7 +138,7 @@ void main() {
   testWidgets('transaction can be added from dashboard', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     await tester.ensureVisible(find.text('Tambah'));
@@ -126,7 +165,7 @@ void main() {
   testWidgets('analytics shows totals derived from saved transactions', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     await tester.tap(find.byKey(const Key('nav-analytics')));
@@ -152,7 +191,7 @@ void main() {
   testWidgets('profile page supports settings and logout', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     await tester.tap(find.byKey(const Key('nav-profile')));
@@ -178,13 +217,13 @@ void main() {
     await tester.tap(find.byKey(const Key('confirmLogoutButton')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Selamat datang\nkembali'), findsOneWidget);
+    expect(find.byKey(const Key('emailField')), findsOneWidget);
   });
 
   testWidgets('dark mode applies throughout the app and can be turned off', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     await tester.tap(find.byKey(const Key('nav-profile')));
@@ -212,7 +251,7 @@ void main() {
   testWidgets('notification center supports marking notifications as read', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     await tester.tap(find.byTooltip('Notifikasi'));
@@ -230,7 +269,7 @@ void main() {
   testWidgets('profile security page can change password and 2FA', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     await tester.tap(find.byKey(const Key('nav-profile')));
@@ -274,7 +313,7 @@ void main() {
   testWidgets('wallet page can add and switch active wallet', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     await tester.tap(find.byKey(const Key('nav-profile')));
@@ -305,7 +344,7 @@ void main() {
   testWidgets('support and about pages can be opened from profile', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     await tester.tap(find.byKey(const Key('nav-profile')));
@@ -338,7 +377,7 @@ void main() {
   testWidgets('login supports registration and password reset', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
 
     await tester.ensureVisible(find.text('Lupa kata sandi?'));
     await tester.tap(find.text('Lupa kata sandi?'));
@@ -374,7 +413,12 @@ void main() {
   testWidgets(
     'dashboard quick actions support transfer, payment, and exchange',
     (WidgetTester tester) async {
-      await tester.pumpWidget(const MyApp());
+      await tester.pumpWidget(
+        const MyApp(
+          authService: _testAuthService,
+          exchangeRateService: _testExchangeRateService,
+        ),
+      );
       await openDashboard(tester);
 
       await tester.ensureVisible(find.text('Transfer'));
@@ -410,14 +454,15 @@ void main() {
         find.byKey(const Key('exchangeAmountField')),
         '16400',
       );
-      expect(find.textContaining('USD'), findsWidgets);
+      expect(find.text('1.00 USD'), findsOneWidget);
+      expect(find.text('Frankfurter · 10/12/2026'), findsOneWidget);
     },
   );
 
   testWidgets('receipt can be viewed and analytics period can change', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     final transactionTitle = find.text('Gaji Bulanan');

@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/features/analytics/analytics_page.dart';
 import 'package:transactionraka_2411533017/features/profile/about_page.dart';
@@ -6,6 +7,7 @@ import 'package:transactionraka_2411533017/features/profile/security_page.dart';
 import 'package:transactionraka_2411533017/features/profile/wallet_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/transactions_page.dart';
 import 'package:transactionraka_2411533017/main.dart';
+import 'package:transactionraka_2411533017/services/auth_service.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -150,10 +152,21 @@ class _ProfilePageState extends State<ProfilePage> {
     );
 
     if (confirmed == true && mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const LoginPage()),
-        (route) => false,
-      );
+      try {
+        await AuthServiceScope.of(context).signOut();
+        if (!mounted) return;
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+          (route) => false,
+        );
+      } on FirebaseAuthException catch (error) {
+        if (mounted) {
+          final detail = error.message ?? error.code;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Gagal keluar dari akun: $detail')),
+          );
+        }
+      }
     }
   }
 

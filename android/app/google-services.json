@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "503561234089",
+    "project_id": "transactionapps-329c9",
+    "storage_bucket": "transactionapps-329c9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:503561234089:android:d00cde41b75f49e17b2bb8",
+        "android_client_info": {
+          "package_name": "com.transaction.raka"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBRB3IM2SeZuyIrExhTToFvwoUypyh6l3Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

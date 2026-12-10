@@ -1,0 +1,80 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+
+abstract interface class AuthService {
+  Future<void> signIn({required String email, required String password});
+
+  Future<void> createAccount({
+    required String name,
+    required String email,
+    required String password,
+  });
+
+  Future<void> sendPasswordResetEmail({required String email});
+
+  Future<void> signOut();
+}
+
+class FirebaseEmailAuthService implements AuthService {
+  FirebaseEmailAuthService([FirebaseAuth? firebaseAuth])
+    : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
+
+  final FirebaseAuth _firebaseAuth;
+
+  @override
+  Future<void> signIn({required String email, required String password}) async {
+    await _firebaseAuth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+  }
+
+  @override
+  Future<void> createAccount({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final credential = await _firebaseAuth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    final user = credential.user;
+    if (user == null) {
+      throw FirebaseAuthException(
+        code: 'user-not-found',
+        message: 'Firebase tidak mengembalikan pengguna yang dibuat.',
+      );
+    }
+    await user.updateDisplayName(name);
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail({required String email}) {
+    return _firebaseAuth.sendPasswordResetEmail(email: email);
+  }
+
+  @override
+  Future<void> signOut() => _firebaseAuth.signOut();
+}
+
+class AuthServiceScope extends InheritedWidget {
+  const AuthServiceScope({
+    required this.authService,
+    required super.child,
+    super.key,
+  });
+
+  final AuthService authService;
+
+  static AuthService of(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<AuthServiceScope>();
+    assert(scope != null, 'AuthServiceScope is missing from the widget tree.');
+    return scope!.authService;
+  }
+
+  @override
+  bool updateShouldNotify(AuthServiceScope oldWidget) =>
+      authService != oldWidget.authService;
+}
