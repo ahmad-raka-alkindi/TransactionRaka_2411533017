@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
+import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class AddTransactionPage extends StatefulWidget {
-  const AddTransactionPage({super.key});
+  const AddTransactionPage({required this.exchangeRateService, super.key});
+
+  final ExchangeRateService exchangeRateService;
 
   @override
   State<AddTransactionPage> createState() => _AddTransactionPageState();
@@ -14,7 +17,13 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   final _titleController = TextEditingController();
   final _amountController = TextEditingController();
   bool _isIncome = false;
+  bool _isLoadingRate = false;
+  bool _isSaving = false;
   String _category = 'Belanja';
+  String _currency = 'IDR';
+  String? _rateError;
+  ExchangeRateSnapshot? _rates;
+  Future<ExchangeRateSnapshot>? _ratesFuture;
   DateTime _selectedDate = DateTime.now();
 
   final _expenseCategories = const [
@@ -73,40 +82,88 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<bool> _loadRates() async {
+    if (_rates != null) return true;
+    final pending = _ratesFuture ??= widget.exchangeRateService
+        .fetchLatestRates();
+    if (!_isLoadingRate) setState(() => _isLoadingRate = true);
+    try {
+      final rates = await pending;
+      if (!mounted) return false;
+      setState(() {
+        _rates = rates;
+        _rateError = null;
+      });
+      return true;
+    } on ExchangeRateException catch (error) {
+      if (!mounted) return false;
+      setState(() => _rateError = error.message);
+      _ratesFuture = null;
+      return false;
+    } finally {
+      if (mounted) setState(() => _isLoadingRate = false);
+    }
+  }
 
-    final amountDigits = _amountController.text.replaceAll(
-      RegExp(r'[^0-9]'),
-      '',
+  Future<void> _changeCurrency(String? currency) async {
+    if (currency == null) return;
+    setState(() {
+      _currency = currency;
+      _rateError = null;
+    });
+    if (currency != 'IDR') await _loadRates();
+  }
+
+  Future<void> _submit() async {
+    if (_isSaving || !_formKey.currentState!.validate()) return;
+
+    final originalAmount = double.parse(
+      _amountController.text.trim().replaceAll(',', '.'),
     );
-    final amount = int.tryParse(amountDigits) ?? 0;
-    if (amount <= 0) return;
+    setState(() => _isSaving = true);
+    try {
+      var convertedAmount = originalAmount;
+      if (_currency != 'IDR') {
+        if (!await _loadRates() || !mounted) return;
+        final rate = _rates!.rates[_currency];
+        if (rate == null) {
+          setState(() => _rateError = 'Kurs $_currency tidak tersedia.');
+          return;
+        }
+        convertedAmount = originalAmount / rate;
+      }
+      final amount = convertedAmount.round();
 
-    final now = DateTime.now();
-    final isToday =
-        _selectedDate.year == now.year &&
-        _selectedDate.month == now.month &&
-        _selectedDate.day == now.day;
+      final now = DateTime.now();
+      final isToday =
+          _selectedDate.year == now.year &&
+          _selectedDate.month == now.month &&
+          _selectedDate.day == now.day;
 
-    sampleTransactions.insert(
-      0,
-      FinanceTransaction(
-        title: _titleController.text.trim(),
-        category: _category,
-        date: isToday
-            ? '${now.hour.toString().padLeft(2, '0')}.${now.minute.toString().padLeft(2, '0')}'
-            : _formatDate(_selectedDate),
-        dateGroup: isToday ? 'Hari ini' : _formatDate(_selectedDate),
-        amount: _formatAmount(amount),
-        icon: _isIncome
-            ? Icons.account_balance_wallet_outlined
-            : Icons.shopping_bag_outlined,
-        isIncome: _isIncome,
-      ),
-    );
+      sampleTransactions.insert(
+        0,
+        FinanceTransaction(
+          title: _titleController.text.trim(),
+          category: _category,
+          date: isToday
+              ? '${now.hour.toString().padLeft(2, '0')}.${now.minute.toString().padLeft(2, '0')}'
+              : _formatDate(_selectedDate),
+          dateGroup: isToday ? 'Hari ini' : _formatDate(_selectedDate),
+          amount: _formatAmount(amount),
+          icon: _isIncome
+              ? Icons.account_balance_wallet_outlined
+              : Icons.shopping_bag_outlined,
+          isIncome: _isIncome,
+          originalAmount: _currency == 'IDR'
+              ? null
+              : '${originalAmount.toStringAsFixed(_currency == 'JPY' ? 0 : 2)} $_currency',
+        ),
+      );
 
-    Navigator.of(context).pop(true);
+      Navigator.of(context).pop(true);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
@@ -221,31 +278,76 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                             },
                           ),
                           const SizedBox(height: 18),
-                          _buildLabel('Jumlah'),
+                          _buildLabel('Mata uang'),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<String>(
+                            key: const Key('transactionCurrencyField'),
+                            initialValue: _currency,
+                            decoration: const InputDecoration(
+                              prefixIcon: Icon(Icons.currency_exchange_rounded),
+                            ),
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'IDR',
+                                child: Text('IDR · Rupiah'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'USD',
+                                child: Text('USD · Dolar AS'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'EUR',
+                                child: Text('EUR · Euro'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'JPY',
+                                child: Text('JPY · Yen Jepang'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'SGD',
+                                child: Text('SGD · Dolar Singapura'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'MYR',
+                                child: Text('MYR · Ringgit Malaysia'),
+                              ),
+                            ],
+                            onChanged: _changeCurrency,
+                          ),
+                          const SizedBox(height: 18),
+                          _buildLabel('Jumlah ($_currency)'),
                           const SizedBox(height: 8),
                           TextFormField(
                             key: const Key('transactionAmountField'),
                             controller: _amountController,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             textInputAction: TextInputAction.done,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText: 'Masukkan jumlah',
-                              prefixText: 'Rp ',
+                              prefixText: _currency == 'IDR' ? 'Rp ' : null,
+                              suffixText: _currency == 'IDR' ? null : _currency,
                               prefixIcon: Icon(Icons.payments_outlined),
                             ),
+                            onChanged: (_) => setState(() {}),
                             validator: (value) {
-                              final digits =
-                                  value?.replaceAll(RegExp(r'[^0-9]'), '') ??
-                                  '';
-                              if (digits.isEmpty) {
+                              final amount = double.tryParse(
+                                value?.trim().replaceAll(',', '.') ?? '',
+                              );
+                              if (amount == null) {
                                 return 'Jumlah wajib diisi';
                               }
-                              if ((int.tryParse(digits) ?? 0) <= 0) {
+                              if (amount <= 0) {
                                 return 'Jumlah harus lebih dari 0';
                               }
                               return null;
                             },
                           ),
+                          if (_currency != 'IDR') ...[
+                            const SizedBox(height: 12),
+                            _buildExchangePreview(),
+                          ],
                           const SizedBox(height: 18),
                           _buildLabel('Kategori'),
                           const SizedBox(height: 8),
@@ -291,7 +393,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                       height: 52,
                       child: FilledButton(
                         key: const Key('submitTransactionButton'),
-                        onPressed: _submit,
+                        onPressed: _isSaving ? null : _submit,
                         style: FilledButton.styleFrom(
                           backgroundColor: Theme.of(context)
                               .colorScheme
@@ -300,13 +402,21 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: const Text(
-                          'Simpan transaksi',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        child: _isSaving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text(
+                                'Simpan transaksi',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -315,6 +425,95 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildExchangePreview() {
+    if (_isLoadingRate) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            SizedBox(width: 10),
+            Text('Mengambil kurs terbaru...'),
+          ],
+        ),
+      );
+    }
+
+    if (_rateError != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_rateError!, style: TextStyle(color: context.appMutedText)),
+          TextButton(
+            onPressed: () async => _loadRates(),
+            child: const Text('Coba muat kurs lagi'),
+          ),
+        ],
+      );
+    }
+
+    final snapshot = _rates;
+    final rate = snapshot?.rates[_currency];
+    if (snapshot == null || rate == null) {
+      return Text(
+        'Kurs $_currency belum tersedia.',
+        style: TextStyle(color: context.appMutedText),
+      );
+    }
+
+    final originalAmount = double.tryParse(
+      _amountController.text.trim().replaceAll(',', '.'),
+    );
+    final convertedAmount = originalAmount == null
+        ? null
+        : (originalAmount / rate).round();
+    final rateDate = snapshot.date;
+    final dateLabel =
+        '${rateDate.day.toString().padLeft(2, '0')}/'
+        '${rateDate.month.toString().padLeft(2, '0')}/'
+        '${rateDate.year}';
+
+    return Container(
+      key: const Key('transactionExchangePreview'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: context.appAccentSurface,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            convertedAmount == null
+                ? 'Masukkan jumlah untuk melihat estimasi.'
+                : 'Perkiraan nilai: ${_formatAmount(convertedAmount)}',
+            style: TextStyle(
+              color: context.appText,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${snapshot.isFromCache ? 'Cache offline' : 'Frankfurter'} · $dateLabel',
+            style: TextStyle(color: context.appMutedText, fontSize: 12),
+          ),
+          if (snapshot.warning != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              snapshot.warning!,
+              style: TextStyle(color: context.appMutedText, fontSize: 12),
+            ),
+          ],
+        ],
       ),
     );
   }

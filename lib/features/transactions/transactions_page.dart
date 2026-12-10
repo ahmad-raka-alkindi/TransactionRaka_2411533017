@@ -4,6 +4,7 @@ import 'package:transactionraka_2411533017/features/analytics/analytics_page.dar
 import 'package:transactionraka_2411533017/features/profile/profile_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/add_transaction_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/detail_transaction_page.dart';
+import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 enum _TransactionTypeFilter { semua, pemasukan, pengeluaran }
@@ -87,9 +88,12 @@ class _TransactionsPageState extends State<TransactionsPage> {
           IconButton(
             key: const Key('addTransactionButton'),
             onPressed: () async {
+              final exchangeRateService = ExchangeRateServiceScope.of(context);
               final added = await Navigator.of(context).push<bool>(
                 MaterialPageRoute<bool>(
-                  builder: (_) => const AddTransactionPage(),
+                  builder: (_) => AddTransactionPage(
+                    exchangeRateService: exchangeRateService,
+                  ),
                 ),
               );
               if (added == true && mounted) setState(() {});

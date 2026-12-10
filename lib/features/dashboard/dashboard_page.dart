@@ -59,7 +59,10 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<void> _openAddTransaction() async {
     final added = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(builder: (_) => const AddTransactionPage()),
+      MaterialPageRoute<bool>(
+        builder: (_) =>
+            AddTransactionPage(exchangeRateService: widget.exchangeRateService),
+      ),
     );
     if (added == true && mounted) {
       setState(() {});

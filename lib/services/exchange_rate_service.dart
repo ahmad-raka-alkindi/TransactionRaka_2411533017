@@ -27,14 +27,15 @@ class ExchangeRateSnapshot {
 
     final rates = <String, double>{};
     for (final entry in rawRates.entries) {
+      final currency = entry.key;
       final value = entry.value;
-      if (entry.key is! String ||
+      if (currency is! String ||
           value is! num ||
           !value.isFinite ||
           value <= 0) {
         throw const FormatException('Nilai kurs dari API tidak valid.');
       }
-      rates[entry.key as String] = value.toDouble();
+      rates[currency] = value.toDouble();
     }
     if (rates.isEmpty) {
       throw const FormatException('API tidak mengembalikan nilai kurs.');
@@ -110,7 +111,7 @@ class FrankfurterExchangeRateService implements ExchangeRateService {
             );
     } on http.ClientException catch (error) {
       return _loadCachedRates(error);
-    } on SocketException catch (error) {
+    } on IOException catch (error) {
       return _loadCachedRates(error);
     } on TimeoutException catch (error) {
       return _loadCachedRates(error);

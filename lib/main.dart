@@ -164,11 +164,11 @@ class _LoginPageState extends State<LoginPage> {
         password: _passwordController.text,
       );
       if (!mounted) return;
+      final exchangeRateService = ExchangeRateServiceScope.of(context);
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => DashboardPage(
-            exchangeRateService: ExchangeRateServiceScope.of(context),
-          ),
+          builder: (_) =>
+              DashboardPage(exchangeRateService: exchangeRateService),
         ),
       );
     } on FirebaseAuthException catch (error) {

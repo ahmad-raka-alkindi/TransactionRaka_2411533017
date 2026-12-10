@@ -162,6 +162,46 @@ void main() {
     expect(find.text('Test transaksi'), findsOneWidget);
   });
 
+  testWidgets('foreign-currency transactions use the latest exchange rate', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MyApp(
+        authService: _testAuthService,
+        exchangeRateService: _testExchangeRateService,
+      ),
+    );
+    await openDashboard(tester);
+    await tester.ensureVisible(find.text('Tambah'));
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('transactionTitleField')),
+      'Test transaksi asing',
+    );
+    await tester.tap(find.byKey(const Key('transactionCurrencyField')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('USD · Dolar AS'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('transactionAmountField')),
+      '100',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Perkiraan nilai: Rp 1.639.344'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const Key('submitTransactionButton')),
+    );
+    await tester.tap(find.byKey(const Key('submitTransactionButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Test transaksi asing'), findsOneWidget);
+    expect(find.textContaining('100.00 USD'), findsOneWidget);
+    expect(find.textContaining('Rp 1.639.344'), findsOneWidget);
+  });
+
   testWidgets('analytics shows totals derived from saved transactions', (
     WidgetTester tester,
   ) async {
@@ -454,6 +494,7 @@ void main() {
         find.byKey(const Key('exchangeAmountField')),
         '16400',
       );
+      await tester.pumpAndSettle();
       expect(find.text('1.00 USD'), findsOneWidget);
       expect(find.text('Frankfurter · 10/12/2026'), findsOneWidget);
     },
