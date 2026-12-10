@@ -43,7 +43,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
   Map<String, List<FinanceTransaction>> get _transactionsByDate {
     final grouped = <String, List<FinanceTransaction>>{};
     for (final transaction in _filteredTransactions) {
-      grouped.putIfAbsent(transaction.dateGroup, () => []).add(transaction);
+      grouped
+          .putIfAbsent(transaction.displayDateGroup, () => [])
+          .add(transaction);
     }
     return grouped;
   }
@@ -193,6 +195,13 @@ class _TransactionsPageState extends State<TransactionsPage> {
     ];
     final now = DateTime.now();
     final transactions = FinanceTransactionStoreScope.of(context).transactions;
+    final monthTransactionCount = transactions
+        .where(
+          (transaction) =>
+              transaction.occurredAt.year == now.year &&
+              transaction.occurredAt.month == now.month,
+        )
+        .length;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -230,7 +239,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 ),
                 SizedBox(height: 5),
                 Text(
-                  'Semua aktivitas keuangan',
+                  'Transaksi bulan ini',
                   style: TextStyle(
                     color: context.appText,
                     fontSize: 14,
@@ -247,7 +256,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              '${transactions.length} transaksi',
+              '$monthTransactionCount transaksi',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.primary,
                 fontSize: 11,
@@ -369,6 +378,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
   Widget _buildTransactionList() {
     final groups = _transactionsByDate;
     if (groups.isEmpty) {
+      final hasTransactions = FinanceTransactionStoreScope.of(context)
+          .transactions
+          .isNotEmpty;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 38),
         decoration: BoxDecoration(
@@ -385,7 +397,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
             ),
             SizedBox(height: 10),
             Text(
-              'Transaksi tidak ditemukan',
+              hasTransactions
+                  ? 'Transaksi tidak ditemukan'
+                  : 'Belum ada transaksi',
               style: TextStyle(
                 color: context.appText,
                 fontWeight: FontWeight.w600,
@@ -393,7 +407,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
             ),
             SizedBox(height: 4),
             Text(
-              'Coba kata kunci atau filter yang lain.',
+              hasTransactions
+                  ? 'Coba kata kunci atau filter yang lain.'
+                  : 'Tambahkan transaksi untuk mulai melihat riwayat.',
               style: TextStyle(color: context.appMutedText, fontSize: 12),
             ),
           ],

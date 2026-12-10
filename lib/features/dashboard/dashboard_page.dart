@@ -6,6 +6,7 @@ import 'package:transactionraka_2411533017/features/profile/profile_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/add_transaction_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/detail_transaction_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/transactions_page.dart';
+import 'package:transactionraka_2411533017/services/auth_service.dart';
 import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
 import 'package:transactionraka_2411533017/services/finance_transaction_store.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
@@ -22,6 +23,8 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
+  static const _maximumSafeIdrAmount = 9007199254740991;
+
   bool _showBalance = true;
   _TransactionFilter _filter = _TransactionFilter.semua;
 
@@ -48,9 +51,10 @@ class _DashboardPageState extends State<DashboardPage> {
         .push(MaterialPageRoute<void>(builder: (_) => const AnalyticsPage()));
   }
 
-  void _openProfile() {
-    Navigator.of(context)
+  Future<void> _openProfile() async {
+    await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const ProfilePage()));
+    if (mounted) setState(() {});
   }
 
   void _openNotifications() {
@@ -128,11 +132,12 @@ class _DashboardPageState extends State<DashboardPage> {
                   prefixText: 'Rp ',
                 ),
                 validator: (value) {
-                  final amount = int.tryParse(
-                    value?.replaceAll(RegExp(r'[^0-9]'), '') ?? '',
-                  );
+                  final amount = int.tryParse(value?.trim() ?? '');
                   if (amount == null) return 'Jumlah wajib diisi';
                   if (amount <= 0) return 'Jumlah harus lebih dari 0';
+                  if (amount > _maximumSafeIdrAmount) {
+                    return 'Jumlah melebihi batas yang aman';
+                  }
                   return null;
                 },
               ),
@@ -158,9 +163,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
     if (confirmed == true && mounted) {
       final now = DateTime.now();
-      final amount = int.parse(
-        amountController.text.replaceAll(RegExp(r'[^0-9]'), ''),
-      );
+      final amount = int.parse(amountController.text.trim());
       final transaction = FinanceTransaction(
         id: now.microsecondsSinceEpoch.toString(),
         title: nameController.text.trim(),
@@ -236,15 +239,22 @@ class _DashboardPageState extends State<DashboardPage> {
                 final currencies = rates.keys.toList()..sort();
                 if (!rates.containsKey(target)) target = currencies.first;
                 final rate = rates[target]!;
-                final amount =
-                    double.tryParse(
-                      amountController.text.replaceAll(',', '.'),
-                    ) ??
-                    0;
-                final result = amount * rate;
-                final formatted = result.toStringAsFixed(
-                  target == 'JPY' ? 0 : 2,
-                );
+                final rawAmount = amountController.text.trim();
+                final amount = double.tryParse(rawAmount);
+                final isInputValid =
+                    RegExp(r'^\d+$').hasMatch(rawAmount) &&
+                    amount != null &&
+                    amount.isFinite &&
+                    amount > 0 &&
+                    amount <= _maximumSafeIdrAmount &&
+                    amount == amount.truncateToDouble();
+                final double? result = amount != null && isInputValid
+                    ? amount * rate
+                    : null;
+                final isResultValid =
+                    result != null && result.isFinite && result > 0;
+                final formatted =
+                    result?.toStringAsFixed(target == 'JPY' ? 0 : 2) ?? '';
                 final rateDate = snapshot.data!.date;
                 final dateLabel =
                     '${rateDate.day.toString().padLeft(2, '0')}/'
@@ -286,10 +296,14 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      '$formatted $target',
+                      isResultValid
+                          ? '$formatted $target'
+                          : 'Masukkan jumlah Rupiah bulat yang valid.',
                       key: const Key('exchangeResult'),
-                      style: const TextStyle(
-                        color: Color(0xFF176B52),
+                      style: TextStyle(
+                        color: isResultValid
+                            ? const Color(0xFF176B52)
+                            : context.appMutedText,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                       ),
@@ -407,6 +421,11 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildHeader() {
+    final displayName = AuthServiceScope.of(context).currentUserDisplayName
+        ?.trim();
+    final firstName = displayName == null || displayName.isEmpty
+        ? 'Pengguna'
+        : displayName.split(RegExp(r'\s+')).first;
     return Row(
       children: [
         Container(
@@ -427,7 +446,7 @@ class _DashboardPageState extends State<DashboardPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Halo, Raka',
+                'Halo, $firstName',
                 style: TextStyle(
                   color: context.appText,
                   fontSize: 18,
@@ -496,7 +515,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 children: [
                   const Expanded(
                     child: Text(
-                      'TOTAL SALDO',
+                      'SALDO TERCATAT',
                       style: TextStyle(
                         color: Color(0xFFD2E7DD),
                         fontSize: 11,

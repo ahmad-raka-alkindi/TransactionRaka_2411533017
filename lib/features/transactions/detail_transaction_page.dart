@@ -225,7 +225,7 @@ class DetailTransactionPage extends StatelessWidget {
                         _buildDetailRow(
                           context,
                           'Tanggal',
-                          transaction.dateGroup,
+                          transaction.displayDateGroup,
                           Icons.calendar_today_outlined,
                         ),
                         Divider(
@@ -239,7 +239,7 @@ class DetailTransactionPage extends StatelessWidget {
                           'Waktu',
                           transaction.date.contains('.')
                               ? transaction.date
-                              : '12.00',
+                              : 'Tidak dicatat',
                           Icons.schedule_outlined,
                         ),
                         Divider(
@@ -279,7 +279,9 @@ class DetailTransactionPage extends StatelessWidget {
                                 const SizedBox(height: 8),
                                 Text('Jumlah: ${transaction.amount}'),
                                 const SizedBox(height: 8),
-                                Text('Tanggal: ${transaction.dateGroup}'),
+                                Text(
+                                  'Tanggal: ${transaction.displayDateGroup}',
+                                ),
                               ],
                             ),
                             actions: [

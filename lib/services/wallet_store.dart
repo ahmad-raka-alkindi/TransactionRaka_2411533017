@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,10 +57,11 @@ class WalletStore {
   List<Wallet> _wallets = const [];
   SharedPreferences? _preferences;
   String? _storageKey;
+  Future<void> _operationTail = Future<void>.value();
 
   List<Wallet> get wallets => List<Wallet>.unmodifiable(_wallets);
 
-  Future<void> loadForUser(String userId) async {
+  Future<void> loadForUser(String userId) => _runSerialized(() async {
     if (userId.trim().isEmpty) {
       throw const WalletStoreException(
         'Tidak dapat memuat dompet tanpa identitas akun.',
@@ -117,9 +119,10 @@ class WalletStore {
     _preferences = preferences;
     _storageKey = storageKey;
     _wallets = loaded;
-  }
+  });
 
-  Future<void> add({required String name, required String type}) async {
+  Future<void> add({required String name, required String type}) =>
+      _runSerialized(() async {
     _ensureLoaded();
     final normalizedName = name.trim();
     if (normalizedName.isEmpty) {
@@ -137,9 +140,9 @@ class WalletStore {
     ];
     await _persist(_preferences!, _storageKey!, updated);
     _wallets = updated;
-  }
+  });
 
-  Future<void> setActive(String id) async {
+  Future<void> setActive(String id) => _runSerialized(() async {
     _ensureLoaded();
     if (!_wallets.any((wallet) => wallet.id == id)) {
       throw const WalletStoreException('Dompet yang dipilih tidak ditemukan.');
@@ -149,6 +152,20 @@ class WalletStore {
     ];
     await _persist(_preferences!, _storageKey!, updated);
     _wallets = updated;
+  });
+
+  Future<void> _runSerialized(Future<void> Function() operation) {
+    final previous = _operationTail;
+    final completion = Completer<void>();
+    _operationTail = completion.future;
+    return () async {
+      await previous;
+      try {
+        await operation();
+      } finally {
+        completion.complete();
+      }
+    }();
   }
 
   void _ensureLoaded() {

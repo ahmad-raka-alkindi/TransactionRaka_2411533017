@@ -44,9 +44,43 @@ class FinanceTransaction {
   final bool isIncome;
   final String? originalAmount;
 
+  String get displayDateGroup {
+    final now = DateTime.now();
+    if (occurredAt.year == now.year &&
+        occurredAt.month == now.month &&
+        occurredAt.day == now.day) {
+      return 'Hari ini';
+    }
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    return '${occurredAt.day} ${months[occurredAt.month - 1]} ${occurredAt.year}';
+  }
+
   int get amountInIdr {
-    final digits = amount.replaceAll(RegExp(r'[^0-9]'), '');
-    return int.tryParse(digits) ?? 0;
+    final normalized = amount.trim().replaceFirst(
+      RegExp(r'^Rp\s*', caseSensitive: false),
+      '',
+    );
+    if (!RegExp(r'^\d+(?:\.\d{3})*$').hasMatch(normalized)) {
+      throw const FormatException('Nilai transaksi tersimpan tidak valid.');
+    }
+    final parsed = int.tryParse(normalized.replaceAll('.', ''));
+    if (parsed == null || parsed <= 0) {
+      throw const FormatException('Nilai transaksi tersimpan tidak valid.');
+    }
+    return parsed;
   }
 
   Map<String, Object?> toJson() => {
@@ -84,7 +118,7 @@ class FinanceTransaction {
       throw const FormatException('Ikon transaksi tersimpan tidak dikenal.');
     }
 
-    return FinanceTransaction(
+    final transaction = FinanceTransaction(
       id: json['id'] as String,
       title: json['title'] as String,
       category: json['category'] as String,
@@ -96,53 +130,12 @@ class FinanceTransaction {
       isIncome: json['isIncome'] as bool,
       originalAmount: json['originalAmount'] as String?,
     );
+    if (transaction.id.trim().isEmpty ||
+        transaction.title.trim().isEmpty ||
+        transaction.category.trim().isEmpty) {
+      throw const FormatException('Data transaksi tersimpan tidak lengkap.');
+    }
+    transaction.amountInIdr;
+    return transaction;
   }
 }
-
-final initialSampleTransactions = [
-  FinanceTransaction(
-    id: 'sample-salary',
-    title: 'Gaji Bulanan',
-    category: 'Gaji',
-    date: '09.15',
-    dateGroup: 'Hari ini',
-    occurredAt: DateTime(2026, 12, 11, 9, 15),
-    amount: 'Rp 8.500.000',
-    icon: Icons.account_balance_wallet_outlined,
-    isIncome: true,
-  ),
-  FinanceTransaction(
-    id: 'sample-groceries',
-    title: 'Belanja Harian',
-    category: 'Belanja',
-    date: '08.42',
-    dateGroup: 'Hari ini',
-    occurredAt: DateTime(2026, 12, 11, 8, 42),
-    amount: 'Rp 245.000',
-    icon: Icons.shopping_bag_outlined,
-    isIncome: false,
-  ),
-  FinanceTransaction(
-    id: 'sample-subscription',
-    title: 'Langganan Digital',
-    category: 'Hiburan',
-    date: '5 Desember 2026',
-    dateGroup: '5 Desember 2026',
-    occurredAt: DateTime(2026, 12, 5),
-    amount: 'Rp 168.500',
-    icon: Icons.headphones_outlined,
-    isIncome: false,
-    originalAmount: '12,99 USD',
-  ),
-  FinanceTransaction(
-    id: 'sample-freelance',
-    title: 'Freelance Project',
-    category: 'Lainnya',
-    date: '4 Desember 2026',
-    dateGroup: '4 Desember 2026',
-    occurredAt: DateTime(2026, 12, 4),
-    amount: 'Rp 1.250.000',
-    icon: Icons.work_outline_rounded,
-    isIncome: true,
-  ),
-];

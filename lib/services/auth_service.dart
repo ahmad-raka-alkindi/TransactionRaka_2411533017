@@ -5,6 +5,7 @@ abstract interface class AuthService {
   String? get currentUserId;
   String? get currentUserDisplayName;
   String? get currentUserEmail;
+  Stream<String?> get userIdChanges;
 
   Future<void> signIn({required String email, required String password});
 
@@ -40,6 +41,10 @@ class FirebaseEmailAuthService implements AuthService {
 
   @override
   String? get currentUserEmail => _firebaseAuth.currentUser?.email;
+
+  @override
+  Stream<String?> get userIdChanges =>
+      _firebaseAuth.authStateChanges().map((user) => user?.uid);
 
   @override
   Future<void> signIn({required String email, required String password}) async {

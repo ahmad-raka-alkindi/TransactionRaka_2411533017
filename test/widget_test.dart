@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,11 +17,13 @@ const _testAuthService = _TestAuthService();
 class _TestAuthService implements AuthService {
   const _TestAuthService();
 
+  static bool signedIn = false;
   static String? updatedDisplayName;
   static String? changedPassword;
+  static final _authEvents = StreamController<String?>.broadcast();
 
   @override
-  String? get currentUserId => 'test-user';
+  String? get currentUserId => signedIn ? 'test-user' : null;
 
   @override
   String? get currentUserDisplayName => updatedDisplayName ?? 'Raka Pratama';
@@ -27,17 +32,27 @@ class _TestAuthService implements AuthService {
   String? get currentUserEmail => 'raka@email.com';
 
   @override
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {}
+  Stream<String?> get userIdChanges => Stream<String?>.multi((controller) {
+    controller.add(currentUserId);
+    final subscription = _authEvents.stream.listen(controller.add);
+    controller.onCancel = subscription.cancel;
+  });
+
+  @override
+  Future<void> signIn({required String email, required String password}) async {
+    signedIn = true;
+    _authEvents.add(currentUserId);
+  }
 
   @override
   Future<void> createAccount({
     required String name,
     required String email,
     required String password,
-  }) async {}
+  }) async {
+    signedIn = true;
+    _authEvents.add(currentUserId);
+  }
 
   @override
   Future<void> sendPasswordResetEmail({required String email}) async {}
@@ -56,7 +71,10 @@ class _TestAuthService implements AuthService {
   }
 
   @override
-  Future<void> signOut() async {}
+  Future<void> signOut() async {
+    signedIn = false;
+    _authEvents.add(null);
+  }
 }
 
 const _testExchangeRateService = _TestExchangeRateService();
@@ -74,9 +92,64 @@ class _TestExchangeRateService implements ExchangeRateService {
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    _TestAuthService.signedIn = false;
+    _TestAuthService._authEvents.add(null);
     _TestAuthService.updatedDisplayName = null;
     _TestAuthService.changedPassword = null;
   });
+
+  test('new accounts start with no fictitious transactions', () async {
+    final store = FinanceTransactionStore();
+    await store.loadForUser('user-one');
+    expect(store.transactions, isEmpty);
+    expect(store.incomeTotal, 0);
+    expect(store.expenseTotal, 0);
+    expect(store.balance, 0);
+  });
+
+  test(
+    'store removes legacy demo transactions while keeping user records',
+    () async {
+      final legacyDemo = FinanceTransaction(
+        id: 'sample-salary',
+        title: 'Gaji Bulanan',
+        category: 'Gaji',
+        date: '09.15',
+        dateGroup: 'Hari ini',
+        occurredAt: DateTime(2026, 12, 11, 9, 15),
+        amount: 'Rp 8.500.000',
+        icon: Icons.account_balance_wallet_outlined,
+        isIncome: true,
+      );
+      final realTransaction = FinanceTransaction(
+        id: 'real-transaction',
+        title: 'Pemasukan nyata',
+        category: 'Gaji',
+        date: '10.00',
+        dateGroup: 'Hari ini',
+        occurredAt: DateTime(2026, 12, 11, 10),
+        amount: 'Rp 500.000',
+        icon: Icons.account_balance_wallet_outlined,
+        isIncome: true,
+      );
+      SharedPreferences.setMockInitialValues({
+        'finance_transactions_v1_user-one': jsonEncode([
+          legacyDemo.toJson(),
+          realTransaction.toJson(),
+        ]),
+      });
+
+      final store = FinanceTransactionStore();
+      await store.loadForUser('user-one');
+      expect(store.transactions.map((transaction) => transaction.id), [
+        'real-transaction',
+      ]);
+
+      final reloadedStore = FinanceTransactionStore();
+      await reloadedStore.loadForUser('user-one');
+      expect(reloadedStore.transactions, hasLength(1));
+    },
+  );
 
   test(
     'transaction store persists changes and isolates user accounts',
@@ -112,6 +185,91 @@ void main() {
       );
     },
   );
+
+  test('transaction store rejects invalid monetary values', () async {
+    final store = FinanceTransactionStore();
+    await store.loadForUser('user-one');
+    final invalid = FinanceTransaction(
+      id: 'invalid-transaction',
+      title: 'Nilai tidak valid',
+      category: 'Belanja',
+      date: '12.00',
+      dateGroup: 'Hari ini',
+      occurredAt: DateTime(2026, 12, 11, 12),
+      amount: 'Rp 1.5',
+      icon: Icons.shopping_bag_outlined,
+      isIncome: false,
+    );
+
+    await expectLater(
+      store.add(invalid),
+      throwsA(isA<FinanceTransactionStoreException>()),
+    );
+    expect(store.transactions, isEmpty);
+  });
+
+  test(
+    'transaction store serializes simultaneous writes and sorts by date',
+    () async {
+      final store = FinanceTransactionStore();
+      await store.loadForUser('user-one');
+      final earlier = DateTime.now();
+      final later = earlier.add(const Duration(minutes: 1));
+      final transactions = [
+        FinanceTransaction(
+          id: 'later',
+          title: 'Transaksi baru',
+          category: 'Gaji',
+          date: '12.01',
+          dateGroup: 'Hari ini',
+          occurredAt: later,
+          amount: 'Rp 20.000',
+          icon: Icons.work_outline_rounded,
+          isIncome: true,
+        ),
+        FinanceTransaction(
+          id: 'earlier',
+          title: 'Transaksi lama',
+          category: 'Belanja',
+          date: '12.00',
+          dateGroup: 'Hari ini',
+          occurredAt: earlier,
+          amount: 'Rp 10.000',
+          icon: Icons.shopping_bag_outlined,
+          isIncome: false,
+        ),
+      ];
+
+      await Future.wait(transactions.map(store.add));
+      expect(store.transactions.map((transaction) => transaction.id), [
+        'later',
+        'earlier',
+      ]);
+      expect(store.balance, 10000);
+
+      final reloadedStore = FinanceTransactionStore();
+      await reloadedStore.loadForUser('user-one');
+      expect(reloadedStore.transactions, hasLength(2));
+      expect(reloadedStore.balance, 10000);
+    },
+  );
+
+  test('transaction date grouping updates after the day passes', () {
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    final transaction = FinanceTransaction(
+      id: 'yesterday',
+      title: 'Transaksi kemarin',
+      category: 'Belanja',
+      date: '23.00',
+      dateGroup: 'Hari ini',
+      occurredAt: yesterday,
+      amount: 'Rp 10.000',
+      icon: Icons.shopping_bag_outlined,
+      isIncome: false,
+    );
+
+    expect(transaction.displayDateGroup, isNot('Hari ini'));
+  });
 
   test(
     'transaction store updates and deletes persisted transactions',
@@ -156,10 +314,7 @@ void main() {
         reloadedStore.transactions.any((item) => item.id == transaction.id),
         isFalse,
       );
-      expect(
-        reloadedStore.transactions.any((item) => item.id == 'sample-salary'),
-        isTrue,
-      );
+      expect(reloadedStore.transactions, isEmpty);
     },
   );
 
@@ -202,16 +357,53 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('dashboard shows balance and recent transactions', (
+  Future<void> addTransactionFromDashboard(
+    WidgetTester tester, {
+    required String title,
+    required String amount,
+    required bool isIncome,
+  }) async {
+    await tester.ensureVisible(find.text('Tambah'));
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
+    if (isIncome) {
+      await tester.tap(find.byKey(const Key('addIncomeType')));
+      await tester.pump();
+    }
+    await tester.enterText(
+      find.byKey(const Key('transactionTitleField')),
+      title,
+    );
+    await tester.enterText(
+      find.byKey(const Key('transactionAmountField')),
+      amount,
+    );
+    final submitButton = find.byKey(const Key('submitTransactionButton'));
+    await tester.ensureVisible(submitButton);
+    await tester.tap(submitButton);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('new dashboard starts with zero balance and no transactions', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
     expect(find.text('Halo, Raka'), findsOneWidget);
-    expect(find.text('Rp 9.336.500'), findsOneWidget);
-    expect(find.text('Gaji Bulanan'), findsOneWidget);
-    expect(find.text('Belanja Harian'), findsOneWidget);
+    expect(find.text('Rp 0'), findsNWidgets(3));
+    expect(find.text('Belum ada transaksi pada kategori ini.'), findsOneWidget);
+  });
+
+  testWidgets('signed-in users return to their saved dashboard on app start', (
+    WidgetTester tester,
+  ) async {
+    _TestAuthService.signedIn = true;
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Halo, Raka'), findsOneWidget);
+    expect(find.byKey(const Key('emailField')), findsNothing);
   });
 
   testWidgets('balance can be hidden and transactions can be filtered', (
@@ -219,7 +411,14 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
+    await addTransactionFromDashboard(
+      tester,
+      title: 'Belanja percobaan',
+      amount: '75000',
+      isIncome: false,
+    );
 
+    await tester.ensureVisible(find.byTooltip('Sembunyikan saldo'));
     await tester.tap(find.byTooltip('Sembunyikan saldo'));
     await tester.pump();
     expect(find.text('Rp ••••••••'), findsOneWidget);
@@ -229,8 +428,7 @@ void main() {
     await tester.tap(expenseFilter);
     await tester.pump();
 
-    expect(find.text('Gaji Bulanan'), findsNothing);
-    expect(find.text('Belanja Harian'), findsOneWidget);
+    expect(find.text('Belanja percobaan'), findsOneWidget);
   });
 
   testWidgets('transaction page supports navigation, search, and filtering', (
@@ -238,19 +436,31 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
+    await addTransactionFromDashboard(
+      tester,
+      title: 'Langganan aplikasi',
+      amount: '120000',
+      isIncome: false,
+    );
+    await addTransactionFromDashboard(
+      tester,
+      title: 'Gaji bulanan',
+      amount: '2000000',
+      isIncome: true,
+    );
 
     await tester.tap(find.byKey(const Key('nav-transactions')));
     await tester.pumpAndSettle();
     expect(find.text('Daftar transaksi'), findsOneWidget);
-    expect(find.text('Gaji Bulanan'), findsOneWidget);
+    expect(find.text('Gaji bulanan'), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const Key('transactionSearchField')),
       'langganan',
     );
     await tester.pump();
-    expect(find.text('Langganan Digital'), findsOneWidget);
-    expect(find.text('Gaji Bulanan'), findsNothing);
+    expect(find.text('Langganan aplikasi'), findsOneWidget);
+    expect(find.text('Gaji bulanan'), findsNothing);
 
     await tester.tap(find.byTooltip('Hapus pencarian'));
     await tester.pump();
@@ -259,8 +469,8 @@ void main() {
     await tester.tap(incomeFilter);
     await tester.pump();
 
-    expect(find.text('Gaji Bulanan'), findsOneWidget);
-    expect(find.text('Belanja Harian'), findsNothing);
+    expect(find.text('Gaji bulanan'), findsOneWidget);
+    expect(find.text('Langganan aplikasi'), findsNothing);
   });
 
   testWidgets('transaction detail page can be opened', (
@@ -268,8 +478,14 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
+    await addTransactionFromDashboard(
+      tester,
+      title: 'Gaji bulanan',
+      amount: '1000000',
+      isIncome: true,
+    );
 
-    final transactionTitle = find.text('Gaji Bulanan');
+    final transactionTitle = find.text('Gaji bulanan');
     await tester.ensureVisible(transactionTitle);
     await tester.tap(transactionTitle);
     await tester.pumpAndSettle();
@@ -277,6 +493,49 @@ void main() {
     expect(find.text('Detail transaksi'), findsOneWidget);
     expect(find.text('Lokal'), findsOneWidget);
     expect(find.byKey(const Key('downloadReceiptButton')), findsOneWidget);
+  });
+
+  testWidgets('editing and deleting transactions updates the dashboard', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
+    await openDashboard(tester);
+    await addTransactionFromDashboard(
+      tester,
+      title: 'Pemasukan awal',
+      amount: '100000',
+      isIncome: true,
+    );
+
+    await tester.tap(find.text('Pemasukan awal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('editTransactionButton')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('transactionTitleField')),
+      'Pemasukan diperbarui',
+    );
+    await tester.enterText(
+      find.byKey(const Key('transactionAmountField')),
+      '150000',
+    );
+    final saveChangesButton = find.byKey(const Key('submitTransactionButton'));
+    await tester.ensureVisible(saveChangesButton);
+    await tester.tap(saveChangesButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pemasukan diperbarui'), findsOneWidget);
+    expect(find.text('Rp 150.000'), findsNWidgets(2));
+
+    await tester.tap(find.text('Pemasukan diperbarui'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('deleteTransactionButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmDeleteTransactionButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pemasukan diperbarui'), findsNothing);
+    expect(find.text('Rp 0'), findsNWidgets(3));
   });
 
   testWidgets('transaction can be added from dashboard', (
@@ -304,6 +563,68 @@ void main() {
 
     expect(find.text('Transaksi berhasil ditambahkan.'), findsOneWidget);
     expect(find.text('Test transaksi'), findsOneWidget);
+  });
+
+  testWidgets('IDR transactions reject fractional rupiah amounts', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp(authService: _testAuthService));
+    await openDashboard(tester);
+    await tester.ensureVisible(find.text('Tambah'));
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('transactionTitleField')),
+      'Jumlah pecahan',
+    );
+    await tester.enterText(
+      find.byKey(const Key('transactionAmountField')),
+      '12.5',
+    );
+    final submitButton = find.byKey(const Key('submitTransactionButton'));
+    await tester.ensureVisible(submitButton);
+    await tester.tap(submitButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Jumlah IDR harus bilangan bulat'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jumlah pecahan'), findsNothing);
+    expect(find.text('Belum ada transaksi pada kategori ini.'), findsOneWidget);
+  });
+
+  testWidgets('JPY transactions reject fractional yen amounts', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MyApp(
+        authService: _testAuthService,
+        exchangeRateService: _testExchangeRateService,
+      ),
+    );
+    await openDashboard(tester);
+    await tester.ensureVisible(find.text('Tambah'));
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('transactionTitleField')),
+      'Yen pecahan',
+    );
+    await tester.tap(find.byKey(const Key('transactionCurrencyField')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('JPY · Yen Jepang'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('transactionAmountField')),
+      '1.5',
+    );
+    await tester.pumpAndSettle();
+    final submitButton = find.byKey(const Key('submitTransactionButton'));
+    await tester.ensureVisible(submitButton);
+    await tester.tap(submitButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Jumlah JPY harus bilangan bulat'), findsOneWidget);
   });
 
   testWidgets('foreign-currency transactions use the latest exchange rate', (
@@ -343,7 +664,7 @@ void main() {
 
     expect(find.text('Test transaksi asing'), findsOneWidget);
     expect(find.textContaining('100 USD'), findsOneWidget);
-    expect(find.textContaining('Rp 1.639.344'), findsOneWidget);
+    expect(find.textContaining('Rp 1.639.344'), findsNWidgets(3));
   });
 
   testWidgets('analytics shows totals derived from saved transactions', (
@@ -352,13 +673,37 @@ void main() {
     await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
 
+    await addTransactionFromDashboard(
+      tester,
+      title: 'Gaji',
+      amount: '8500000',
+      isIncome: true,
+    );
+    await addTransactionFromDashboard(
+      tester,
+      title: 'Belanja',
+      amount: '245000',
+      isIncome: false,
+    );
+    await addTransactionFromDashboard(
+      tester,
+      title: 'Langganan',
+      amount: '168500',
+      isIncome: false,
+    );
+    await addTransactionFromDashboard(
+      tester,
+      title: 'Freelance',
+      amount: '1250000',
+      isIncome: true,
+    );
     await tester.tap(find.byKey(const Key('nav-analytics')));
     await tester.pumpAndSettle();
 
     expect(find.text('Analisis keuangan'), findsOneWidget);
     expect(find.text('Rp 9.336.500'), findsOneWidget);
     expect(find.text('Rp 9.750.000'), findsNWidgets(2));
-    expect(find.text('Rp 413.500'), findsNWidgets(2));
+    expect(find.text('Rp 413.500'), findsNWidgets(3));
     expect(find.text('Belanja'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('nav-transactions')));
@@ -388,14 +733,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('profileNameField')),
-      'Raka Updated',
+      'Nadia Putri',
     );
     await tester.tap(find.byKey(const Key('saveProfileButton')));
     await tester.pumpAndSettle();
     expect(find.text('Profil berhasil diperbarui.'), findsOneWidget);
-    expect(find.text('Raka Updated'), findsOneWidget);
-    expect(_TestAuthService.updatedDisplayName, 'Raka Updated');
+    expect(find.text('Nadia Putri'), findsOneWidget);
+    expect(_TestAuthService.updatedDisplayName, 'Nadia Putri');
 
+    await tester.tap(find.byKey(const Key('nav-home')));
+    await tester.pumpAndSettle();
+    expect(find.text('Halo, Nadia'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('nav-profile')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('logoutButton')));
     await tester.tap(find.byKey(const Key('logoutButton')));
     await tester.pumpAndSettle();
@@ -645,8 +996,14 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp(authService: _testAuthService));
     await openDashboard(tester);
+    await addTransactionFromDashboard(
+      tester,
+      title: 'Transaksi untuk bukti',
+      amount: '10000',
+      isIncome: true,
+    );
 
-    final transactionTitle = find.text('Gaji Bulanan');
+    final transactionTitle = find.text('Transaksi untuk bukti');
     await tester.ensureVisible(transactionTitle);
     await tester.tap(transactionTitle);
     await tester.pumpAndSettle();
@@ -663,8 +1020,33 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('analyticsPeriodButton')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('periodNovember2026')));
+    final previousMonth = DateTime(
+      DateTime.now().year,
+      DateTime.now().month - 1,
+    );
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    await tester.tap(
+      find.byKey(
+        Key('period${months[previousMonth.month - 1]}${previousMonth.year}'),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('November 2026'), findsOneWidget);
+    expect(
+      find.text('${months[previousMonth.month - 1]} ${previousMonth.year}'),
+      findsOneWidget,
+    );
   });
 }

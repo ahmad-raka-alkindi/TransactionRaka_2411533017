@@ -70,7 +70,7 @@ class _MyAppState extends State<MyApp> {
                   brightness: Brightness.dark,
                   primaryColor: primaryColor,
                 ),
-                home: const LoginPage(),
+                home: const AppEntryPage(),
               ),
             ),
           ),
@@ -138,6 +138,141 @@ class ThemeModeScope extends InheritedNotifier<ValueNotifier<ThemeMode>> {
   }
 }
 
+class AppEntryPage extends StatefulWidget {
+  const AppEntryPage({super.key});
+
+  @override
+  State<AppEntryPage> createState() => _AppEntryPageState();
+}
+
+class _AppEntryPageState extends State<AppEntryPage> {
+  AuthService? _authService;
+  Stream<String?>? _authChanges;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final authService = AuthServiceScope.of(context);
+    if (identical(_authService, authService)) return;
+    _authService = authService;
+    _authChanges = authService.userIdChanges;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<String?>(
+      stream: _authChanges,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          if (AuthServiceScope.of(context).currentUserId == null) {
+            return const LoginPage();
+          }
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Center(
+              child: Text('Status akun gagal dimuat: ${snapshot.error}'),
+            ),
+          );
+        }
+        final userId = snapshot.data;
+        return userId == null
+            ? const LoginPage()
+            : _AuthenticatedHome(key: ValueKey(userId), userId: userId);
+      },
+    );
+  }
+}
+
+class _AuthenticatedHome extends StatefulWidget {
+  const _AuthenticatedHome({required this.userId, super.key});
+
+  final String userId;
+
+  @override
+  State<_AuthenticatedHome> createState() => _AuthenticatedHomeState();
+}
+
+class _AuthenticatedHomeState extends State<_AuthenticatedHome> {
+  Future<void>? _loadFuture;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loadFuture ??= FinanceTransactionStoreScope.of(context)
+        .loadForUser(widget.userId);
+  }
+
+  Future<void> _retryLoading() async {
+    setState(() {
+      _loadFuture = FinanceTransactionStoreScope.of(context)
+          .loadForUser(widget.userId);
+    });
+  }
+
+  Future<void> _signOut() async {
+    try {
+      await AuthServiceScope.of(context).signOut();
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Gagal keluar dari sesi: ${error.message ?? error.code}',
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<void>(
+      future: _loadFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Data akun gagal dimuat: ${snapshot.error}',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: _retryLoading,
+                      child: const Text('Coba lagi'),
+                    ),
+                    TextButton(
+                      onPressed: _signOut,
+                      child: const Text('Keluar dari sesi'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        return DashboardPage(
+          exchangeRateService: ExchangeRateServiceScope.of(context),
+        );
+      },
+    );
+  }
+}
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -150,7 +285,6 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  bool _rememberMe = true;
   bool _isSubmitting = false;
 
   @override
@@ -166,8 +300,6 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isSubmitting = true);
     try {
       final authService = AuthServiceScope.of(context);
-      final transactionStore = FinanceTransactionStoreScope.of(context);
-      final exchangeRateService = ExchangeRateServiceScope.of(context);
       await authService.signIn(
         email: _emailController.text.trim(),
         password: _passwordController.text,
@@ -178,14 +310,6 @@ class _LoginPageState extends State<LoginPage> {
           'Akun berhasil masuk, tetapi identitas akun tidak tersedia.',
         );
       }
-      await transactionStore.loadForUser(userId);
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              DashboardPage(exchangeRateService: exchangeRateService),
-        ),
-      );
     } on FirebaseAuthException catch (error) {
       if (mounted) _showMessage(_authenticationErrorMessage(error));
     } on FinanceTransactionStoreException catch (error) {
@@ -335,8 +459,6 @@ class _LoginPageState extends State<LoginPage> {
     if (registered == true && mounted) {
       try {
         final authService = AuthServiceScope.of(context);
-        final transactionStore = FinanceTransactionStoreScope.of(context);
-        final exchangeRateService = ExchangeRateServiceScope.of(context);
         await authService.createAccount(
           name: nameController.text.trim(),
           email: emailController.text.trim(),
@@ -347,16 +469,6 @@ class _LoginPageState extends State<LoginPage> {
           throw const FinanceTransactionStoreException(
             'Akun dibuat, tetapi identitas akun tidak tersedia.',
           );
-        }
-        await transactionStore.loadForUser(userId);
-        if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute<void>(
-              builder: (_) =>
-                  DashboardPage(exchangeRateService: exchangeRateService),
-            ),
-          );
-          _showMessage('Akun berhasil dibuat dan siap digunakan.');
         }
       } on FirebaseAuthException catch (error) {
         if (mounted) _showMessage(_authenticationErrorMessage(error));
@@ -595,27 +707,6 @@ class _LoginPageState extends State<LoginPage> {
                           const SizedBox(height: 8),
                           Row(
                             children: [
-                              SizedBox(
-                                width: 24,
-                                height: 40,
-                                child: Checkbox(
-                                  value: _rememberMe,
-                                  activeColor: context.appPrimary,
-                                  onChanged: (value) {
-                                    setState(() {
-                                      _rememberMe = value ?? false;
-                                    });
-                                  },
-                                ),
-                              ),
-                              const SizedBox(width: 7),
-                              Text(
-                                'Ingat saya',
-                                style: TextStyle(
-                                  color: context.appMutedText,
-                                  fontSize: 12,
-                                ),
-                              ),
                               const Spacer(),
                               TextButton(
                                 onPressed: _showForgotPassword,

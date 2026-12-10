@@ -169,10 +169,7 @@ class _ProfilePageState extends State<ProfilePage> {
       try {
         await AuthServiceScope.of(context).signOut();
         if (!mounted) return;
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute<void>(builder: (_) => const LoginPage()),
-          (route) => false,
-        );
+        Navigator.of(context).popUntil((route) => route.isFirst);
       } on FirebaseAuthException catch (error) {
         if (mounted) {
           final detail = error.message ?? error.code;

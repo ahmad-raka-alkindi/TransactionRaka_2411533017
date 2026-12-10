@@ -67,6 +67,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   }
 
   static const _currencies = ['IDR', 'USD', 'EUR', 'JPY', 'SGD', 'MYR'];
+  static const _maximumSafeIdrAmount = 9007199254740991;
 
   @override
   void dispose() {
@@ -165,9 +166,29 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
         }
         convertedAmount = originalAmount / rate;
       }
+      if (!convertedAmount.isFinite ||
+          convertedAmount <= 0 ||
+          convertedAmount > _maximumSafeIdrAmount) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Jumlah transaksi berada di luar batas yang aman.'),
+          ),
+        );
+        return;
+      }
       final amount = convertedAmount.round();
 
       final now = DateTime.now();
+      final rawOriginalAmount = _amountController.text.trim().replaceAll(
+        ',',
+        '.',
+      );
+      final decimalPlaces = rawOriginalAmount.contains('.')
+          ? rawOriginalAmount.split('.').last.length
+          : 0;
+      final originalAmountLabel = _currency == 'JPY'
+          ? originalAmount.round().toString()
+          : originalAmount.toStringAsFixed(decimalPlaces);
       final isToday =
           _selectedDate.year == now.year &&
           _selectedDate.month == now.month &&
@@ -198,7 +219,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
         isIncome: _isIncome,
         originalAmount: _currency == 'IDR'
             ? null
-            : '${originalAmount.toStringAsFixed(originalAmount.truncateToDouble() == originalAmount ? 0 : 2)} $_currency',
+            : '$originalAmountLabel $_currency',
       );
 
       final store = FinanceTransactionStoreScope.of(context);
@@ -373,8 +394,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                           TextFormField(
                             key: const Key('transactionAmountField'),
                             controller: _amountController,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
+                            keyboardType: TextInputType.numberWithOptions(
+                              decimal: _currency != 'IDR',
                             ),
                             textInputAction: TextInputAction.done,
                             decoration: InputDecoration(
@@ -385,14 +406,38 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                             ),
                             onChanged: (_) => setState(() {}),
                             validator: (value) {
+                              final rawAmount = value?.trim() ?? '';
+                              if (!RegExp(r'^\d+(?:[.,]\d+)?$')
+                                  .hasMatch(rawAmount)) {
+                                return 'Jumlah harus berupa angka yang valid';
+                              }
                               final amount = double.tryParse(
-                                value?.trim().replaceAll(',', '.') ?? '',
+                                rawAmount.replaceAll(',', '.'),
                               );
                               if (amount == null) {
                                 return 'Jumlah wajib diisi';
                               }
+                              if (!amount.isFinite) {
+                                return 'Jumlah harus berupa angka yang valid';
+                              }
                               if (amount <= 0) {
                                 return 'Jumlah harus lebih dari 0';
+                              }
+                              if (_currency == 'IDR' &&
+                                  amount != amount.truncateToDouble()) {
+                                return 'Jumlah IDR harus bilangan bulat';
+                              }
+                              final decimalPlaces =
+                                  rawAmount.contains(RegExp(r'[.,]'))
+                                  ? rawAmount.split(RegExp(r'[.,]')).last.length
+                                  : 0;
+                              if (_currency == 'JPY' && decimalPlaces > 0) {
+                                return 'Jumlah JPY harus bilangan bulat';
+                              }
+                              if (_currency != 'IDR' &&
+                                  _currency != 'JPY' &&
+                                  decimalPlaces > 2) {
+                                return 'Maksimal 2 angka di belakang koma';
                               }
                               return null;
                             },
@@ -524,12 +569,22 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       );
     }
 
-    final originalAmount = double.tryParse(
-      _amountController.text.trim().replaceAll(',', '.'),
-    );
-    final convertedAmount = originalAmount == null
+    final rawAmount = _amountController.text.trim();
+    final originalAmount = RegExp(r'^\d+(?:[.,]\d+)?$').hasMatch(rawAmount)
+        ? double.tryParse(rawAmount.replaceAll(',', '.'))
+        : null;
+    final convertedValue =
+        originalAmount == null ||
+            !originalAmount.isFinite ||
+            originalAmount <= 0
         ? null
-        : (originalAmount / rate).round();
+        : originalAmount / rate;
+    final convertedAmount =
+        convertedValue == null ||
+            !convertedValue.isFinite ||
+            convertedValue > _maximumSafeIdrAmount
+        ? null
+        : convertedValue.round();
     final rateDate = snapshot.date;
     final dateLabel =
         '${rateDate.day.toString().padLeft(2, '0')}/'
