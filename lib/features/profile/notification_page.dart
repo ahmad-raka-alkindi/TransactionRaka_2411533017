@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class NotificationPage extends StatefulWidget {
   const NotificationPage({super.key});
@@ -55,10 +56,10 @@ class _NotificationPageState extends State<NotificationPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Notifikasi',
           style: TextStyle(
-            color: Color(0xFF1E3029),
+            color: context.appText,
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -87,7 +88,7 @@ class _NotificationPageState extends State<NotificationPage> {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE3F1E9),
+                    color: context.appAccentSurface,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
@@ -95,8 +96,8 @@ class _NotificationPageState extends State<NotificationPage> {
                         ? 'Semua notifikasi sudah dibaca'
                         : '$_unreadCount notifikasi belum dibaca',
                     key: const Key('notificationUnreadCount'),
-                    style: const TextStyle(
-                      color: Color(0xFF176B52),
+                    style: TextStyle(
+                      color: context.appPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -118,13 +119,15 @@ class _NotificationPageState extends State<NotificationPage> {
 
   Widget _buildNotificationCard(int index, _NotificationItem notification) {
     return Material(
-      color: notification.unread ? const Color(0xFFF2F8F4) : Colors.white,
+      color: notification.unread
+          ? context.appAccentSurface
+          : context.appSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
           color: notification.unread
-              ? const Color(0xFFCCE2D6)
-              : const Color(0xFFE9EDE9),
+              ? context.appAccentBorder
+              : context.appBorder,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -140,10 +143,10 @@ class _NotificationPageState extends State<NotificationPage> {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.appSurface,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(notification.icon, color: const Color(0xFF176B52)),
+                child: Icon(notification.icon, color: context.appPrimary),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -155,8 +158,8 @@ class _NotificationPageState extends State<NotificationPage> {
                         Expanded(
                           child: Text(
                             notification.title,
-                            style: const TextStyle(
-                              color: Color(0xFF26342C),
+                            style: TextStyle(
+                              color: context.appText,
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
@@ -176,8 +179,8 @@ class _NotificationPageState extends State<NotificationPage> {
                     const SizedBox(height: 5),
                     Text(
                       notification.message,
-                      style: const TextStyle(
-                        color: Color(0xFF77847D),
+                      style: TextStyle(
+                        color: context.appMutedText,
                         fontSize: 12,
                         height: 1.4,
                       ),
@@ -185,8 +188,8 @@ class _NotificationPageState extends State<NotificationPage> {
                     const SizedBox(height: 8),
                     Text(
                       notification.time,
-                      style: const TextStyle(
-                        color: Color(0xFF99A49E),
+                      style: TextStyle(
+                        color: context.appMutedText,
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                       ),

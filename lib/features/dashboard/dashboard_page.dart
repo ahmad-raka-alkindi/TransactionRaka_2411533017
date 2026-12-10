@@ -6,6 +6,7 @@ import 'package:transactionraka_2411533017/features/profile/profile_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/add_transaction_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/detail_transaction_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/transactions_page.dart';
+import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 enum _TransactionFilter { semua, pemasukan, pengeluaran }
 
@@ -283,8 +284,8 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: 0,
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFE3F1E9),
+        backgroundColor: context.appSurface,
+        indicatorColor: context.appAccentSurface,
         onDestinationSelected: (index) {
           if (index == 1) {
             _openTransactions();
@@ -328,26 +329,23 @@ class _DashboardPageState extends State<DashboardPage> {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: const Color(0xFFE3F1E9),
+            color: context.appAccentSurface,
             borderRadius: BorderRadius.circular(16),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.asset(
-              'assets/images/app_logo.jpg',
-              fit: BoxFit.cover,
-            ),
+            child: Image.asset('assets/images/app_logo.jpg', fit: BoxFit.cover),
           ),
         ),
         const SizedBox(width: 12),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Halo, Raka',
                 style: TextStyle(
-                  color: Color(0xFF1E3029),
+                  color: context.appText,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -355,7 +353,7 @@ class _DashboardPageState extends State<DashboardPage> {
               SizedBox(height: 2),
               Text(
                 'Ringkasan keuangan · data contoh',
-                style: TextStyle(color: Color(0xFF77847D), fontSize: 12),
+                style: TextStyle(color: context.appMutedText, fontSize: 12),
               ),
             ],
           ),
@@ -364,8 +362,8 @@ class _DashboardPageState extends State<DashboardPage> {
           onPressed: _openNotifications,
           tooltip: 'Notifikasi',
           style: IconButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: const Color(0xFF1E3029),
+            backgroundColor: context.appSurface,
+            foregroundColor: context.appText,
             fixedSize: const Size(46, 46),
           ),
           icon: const Icon(Icons.notifications_none_rounded),
@@ -432,7 +430,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         ? 'Sembunyikan saldo'
                         : 'Tampilkan saldo',
                     visualDensity: VisualDensity.compact,
-                    color: Colors.white,
+                    color: context.appSurface,
                     icon: Icon(
                       _showBalance
                           ? Icons.visibility_outlined
@@ -525,8 +523,8 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
-      style: const TextStyle(
-        color: Color(0xFF1E3029),
+      style: TextStyle(
+        color: context.appText,
         fontSize: 17,
         fontWeight: FontWeight.w700,
       ),
@@ -566,9 +564,9 @@ class _DashboardPageState extends State<DashboardPage> {
                       width: 54,
                       height: 54,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.appSurface,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFE9EDE9)),
+                        border: Border.all(color: context.appBorder),
                       ),
                       child: Icon(
                         icon,
@@ -579,8 +577,8 @@ class _DashboardPageState extends State<DashboardPage> {
                     const SizedBox(height: 9),
                     Text(
                       label,
-                      style: const TextStyle(
-                        color: Color(0xFF48574F),
+                      style: TextStyle(
+                        color: context.appMutedText,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
@@ -626,17 +624,17 @@ class _DashboardPageState extends State<DashboardPage> {
             showCheckmark: false,
             labelStyle: TextStyle(
               color: _filter == filters[index]
-                  ? Colors.white
-                  : const Color(0xFF66736C),
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : context.appMutedText,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
-            selectedColor: const Color(0xFF176B52),
-            backgroundColor: Colors.white,
+            selectedColor: Theme.of(context).colorScheme.primary,
+            backgroundColor: context.appSurface,
             side: BorderSide(
               color: _filter == filters[index]
-                  ? const Color(0xFF176B52)
-                  : const Color(0xFFE5EAE5),
+                  ? Theme.of(context).colorScheme.primary
+                  : context.appBorder,
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
@@ -650,28 +648,28 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _buildTransactions() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appSurface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE9EDE9)),
+        border: Border.all(color: context.appBorder),
       ),
       child: Column(
         children: [
           for (var index = 0; index < _visibleTransactions.length; index++) ...[
             _buildTransactionTile(_visibleTransactions[index]),
             if (index < _visibleTransactions.length - 1)
-              const Divider(
+              Divider(
                 height: 1,
                 indent: 72,
                 endIndent: 16,
-                color: Color(0xFFF0F2F0),
+                color: context.appBorder,
               ),
           ],
           if (_visibleTransactions.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(24),
               child: Text(
                 'Belum ada transaksi pada kategori ini.',
-                style: TextStyle(color: Color(0xFF77847D), fontSize: 13),
+                style: TextStyle(color: context.appMutedText, fontSize: 13),
               ),
             ),
         ],
@@ -682,10 +680,10 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _buildTransactionTile(FinanceTransaction transaction) {
     final amountColor = transaction.isIncome
         ? const Color(0xFF176B52)
-        : const Color(0xFF26342C);
+        : context.appText;
     final categoryColor = transaction.isIncome
-        ? const Color(0xFFE3F1E9)
-        : const Color(0xFFF1F3EF);
+        ? context.appAccentSurface
+        : context.appAlternateSurface;
 
     return InkWell(
       borderRadius: BorderRadius.circular(20),
@@ -720,8 +718,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 children: [
                   Text(
                     transaction.title,
-                    style: const TextStyle(
-                      color: Color(0xFF26342C),
+                    style: TextStyle(
+                      color: context.appText,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -731,10 +729,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     transaction.originalAmount == null
                         ? '${transaction.isIncome ? 'Pemasukan' : 'Pengeluaran'} · ${transaction.category} · ${transaction.date}'
                         : '${transaction.originalAmount} · ${transaction.date}',
-                    style: const TextStyle(
-                      color: Color(0xFF88938D),
-                      fontSize: 10,
-                    ),
+                    style: TextStyle(color: context.appMutedText, fontSize: 10),
                   ),
                 ],
               ),
@@ -758,7 +753,7 @@ class _DashboardPageState extends State<DashboardPage> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF3ED),
+        color: context.appAccentSurface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -767,7 +762,7 @@ class _DashboardPageState extends State<DashboardPage> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.appSurface,
               borderRadius: BorderRadius.circular(14),
             ),
             child: const Icon(
@@ -776,14 +771,14 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Transaksi multi-mata uang',
                   style: TextStyle(
-                    color: Color(0xFF1E3029),
+                    color: context.appText,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -791,7 +786,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 SizedBox(height: 3),
                 Text(
                   'Konversi kurs akan tersedia segera',
-                  style: TextStyle(color: Color(0xFF77847D), fontSize: 11),
+                  style: TextStyle(color: context.appMutedText, fontSize: 11),
                 ),
               ],
             ),
@@ -816,8 +811,8 @@ class _DashboardSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       title,
-      style: const TextStyle(
-        color: Color(0xFF1E3029),
+      style: TextStyle(
+        color: context.appText,
         fontSize: 17,
         fontWeight: FontWeight.w700,
       ),

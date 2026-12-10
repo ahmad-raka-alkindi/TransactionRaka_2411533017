@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
 import 'package:transactionraka_2411533017/features/profile/profile_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/transactions_page.dart';
+import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class AnalyticsPage extends StatefulWidget {
   const AnalyticsPage({super.key});
@@ -106,7 +107,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             Text(
               'Analisis keuangan',
               style: TextStyle(
-                color: Color(0xFF1E3029),
+                color: context.appText,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
@@ -114,7 +115,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             SizedBox(height: 2),
             Text(
               _period,
-              style: TextStyle(color: Color(0xFF77847D), fontSize: 11),
+              style: TextStyle(color: context.appMutedText, fontSize: 11),
             ),
           ],
         ),
@@ -157,8 +158,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: 2,
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFE3F1E9),
+        backgroundColor: context.appSurface,
+        indicatorColor: context.appAccentSurface,
         onDestinationSelected: (index) {
           if (index == 0) {
             Navigator.of(context).popUntil((route) => route.isFirst);
@@ -204,10 +205,10 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
           size: 15,
         ),
         const SizedBox(width: 8),
-        const Text(
+        Text(
           'Ringkasan transaksi tersimpan',
           style: TextStyle(
-            color: Color(0xFF48574F),
+            color: context.appMutedText,
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
@@ -215,7 +216,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
         const Spacer(),
         Text(
           '${sampleTransactions.length} transaksi',
-          style: const TextStyle(color: Color(0xFF77847D), fontSize: 11),
+          style: TextStyle(color: context.appMutedText, fontSize: 11),
         ),
       ],
     );
@@ -292,7 +293,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             title: 'Pemasukan',
             amount: _formatCurrency(income),
             amountColor: const Color(0xFF176B52),
-            iconBackground: const Color(0xFFE3F1E9),
+            iconBackground: context.appAccentSurface,
           ),
         ),
         const SizedBox(width: 12),
@@ -301,8 +302,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             icon: Icons.north_east_rounded,
             title: 'Pengeluaran',
             amount: _formatCurrency(expenses),
-            amountColor: const Color(0xFF26342C),
-            iconBackground: const Color(0xFFF1F3EF),
+            amountColor: context.appText,
+            iconBackground: context.appAlternateSurface,
           ),
         ),
       ],
@@ -319,9 +320,9 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appSurface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE9EDE9)),
+        border: Border.all(color: context.appBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,10 +344,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF77847D),
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: context.appMutedText, fontSize: 11),
                 ),
               ),
             ],
@@ -402,7 +400,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                       child: const ColoredBox(color: Color(0xFFFFB49F)),
                     ),
                   if (totalFlow == 0)
-                    const Expanded(child: ColoredBox(color: Color(0xFFE9EDE9))),
+                    Expanded(child: ColoredBox(color: context.appBorder)),
                 ],
               ),
             ),
@@ -441,7 +439,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(color: Color(0xFF66736C), fontSize: 11),
+          style: TextStyle(color: context.appMutedText, fontSize: 11),
         ),
       ],
     );
@@ -460,13 +458,13 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
       children: [
         Text(
           label,
-          style: const TextStyle(color: Color(0xFF77847D), fontSize: 10),
+          style: TextStyle(color: context.appMutedText, fontSize: 10),
         ),
         const SizedBox(height: 4),
         Text(
           formatCurrency(amount),
-          style: const TextStyle(
-            color: Color(0xFF26342C),
+          style: TextStyle(
+            color: context.appText,
             fontSize: 13,
             fontWeight: FontWeight.w700,
           ),
@@ -489,12 +487,12 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
         child: const Text('Transaksi'),
       ),
       child: categories.isEmpty
-          ? const Padding(
+          ? Padding(
               padding: EdgeInsets.symmetric(vertical: 15),
               child: Center(
                 child: Text(
                   'Belum ada data pengeluaran.',
-                  style: TextStyle(color: Color(0xFF77847D), fontSize: 12),
+                  style: TextStyle(color: context.appMutedText, fontSize: 12),
                 ),
               ),
             )
@@ -526,7 +524,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F3EF),
+            color: context.appAlternateSurface,
             borderRadius: BorderRadius.circular(13),
           ),
           child: Icon(icon, color: const Color(0xFF176B52), size: 19),
@@ -541,8 +539,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   Expanded(
                     child: Text(
                       category.key,
-                      style: const TextStyle(
-                        color: Color(0xFF26342C),
+                      style: TextStyle(
+                        color: context.appText,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -550,8 +548,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   ),
                   Text(
                     _formatCurrency(category.value),
-                    style: const TextStyle(
-                      color: Color(0xFF26342C),
+                    style: TextStyle(
+                      color: context.appText,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -564,7 +562,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                 child: LinearProgressIndicator(
                   value: ratio,
                   minHeight: 5,
-                  backgroundColor: const Color(0xFFF0F2F0),
+                  backgroundColor: context.appAlternateSurface,
                   valueColor: const AlwaysStoppedAnimation(Color(0xFF4E9A78)),
                 ),
               ),
@@ -579,10 +577,10 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF3ED),
+        color: context.appAccentSurface,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.info_outline_rounded, color: Color(0xFF176B52), size: 19),
@@ -591,7 +589,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             child: Text(
               'Analisis dihitung dari transaksi contoh yang tersimpan di aplikasi. Data akan mengikuti sumber transaksi setelah integrasi penyimpanan atau API.',
               style: TextStyle(
-                color: Color(0xFF52645A),
+                color: context.appMutedText,
                 fontSize: 11,
                 height: 1.45,
               ),
@@ -621,9 +619,9 @@ class _AnalyticsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appSurface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE9EDE9)),
+        border: Border.all(color: context.appBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -636,8 +634,8 @@ class _AnalyticsCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        color: Color(0xFF1E3029),
+                      style: TextStyle(
+                        color: context.appText,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -645,8 +643,8 @@ class _AnalyticsCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: const TextStyle(
-                        color: Color(0xFF77847D),
+                      style: TextStyle(
+                        color: context.appMutedText,
                         fontSize: 10,
                       ),
                     ),

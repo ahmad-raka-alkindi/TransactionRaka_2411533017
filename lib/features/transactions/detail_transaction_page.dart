@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
+import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class DetailTransactionPage extends StatelessWidget {
   const DetailTransactionPage({super.key, required this.transaction});
@@ -10,16 +11,16 @@ class DetailTransactionPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final amountColor = transaction.isIncome
         ? const Color(0xFF176B52)
-        : const Color(0xFF26342C);
+        : context.appText;
     final typeLabel = transaction.isIncome ? 'Pemasukan' : 'Pengeluaran';
 
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 4,
-        title: const Text(
+        title: Text(
           'Detail transaksi',
           style: TextStyle(
-            color: Color(0xFF1E3029),
+            color: context.appText,
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -41,9 +42,9 @@ class DetailTransactionPage extends StatelessWidget {
                       vertical: 24,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.appSurface,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: const Color(0xFFE9EDE9)),
+                      border: Border.all(color: context.appBorder),
                     ),
                     child: Column(
                       children: [
@@ -52,8 +53,8 @@ class DetailTransactionPage extends StatelessWidget {
                           height: 64,
                           decoration: BoxDecoration(
                             color: transaction.isIncome
-                                ? const Color(0xFFE3F1E9)
-                                : const Color(0xFFF1F3EF),
+                                ? context.appAccentSurface
+                                : context.appAlternateSurface,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Icon(
@@ -66,8 +67,8 @@ class DetailTransactionPage extends StatelessWidget {
                         Text(
                           transaction.title,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Color(0xFF1E3029),
+                          style: TextStyle(
+                            color: context.appText,
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
@@ -86,8 +87,8 @@ class DetailTransactionPage extends StatelessWidget {
                           const SizedBox(height: 5),
                           Text(
                             transaction.originalAmount!,
-                            style: const TextStyle(
-                              color: Color(0xFF77847D),
+                            style: TextStyle(
+                              color: context.appMutedText,
                               fontSize: 13,
                             ),
                           ),
@@ -99,10 +100,10 @@ class DetailTransactionPage extends StatelessWidget {
                             vertical: 7,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEAF3ED),
+                            color: context.appAccentSurface,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
@@ -128,59 +129,64 @@ class DetailTransactionPage extends StatelessWidget {
                   const SizedBox(height: 18),
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.appSurface,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFE9EDE9)),
+                      border: Border.all(color: context.appBorder),
                     ),
                     child: Column(
                       children: [
                         _buildDetailRow(
+                          context,
                           'Jenis',
                           typeLabel,
                           Icons.swap_vert_rounded,
                         ),
-                        const Divider(
+                        Divider(
                           height: 1,
                           indent: 64,
                           endIndent: 16,
-                          color: Color(0xFFF0F2F0),
+                          color: context.appBorder,
                         ),
                         _buildDetailRow(
+                          context,
                           'Kategori',
                           transaction.category,
                           Icons.category_outlined,
                         ),
-                        const Divider(
+                        Divider(
                           height: 1,
                           indent: 64,
                           endIndent: 16,
-                          color: Color(0xFFF0F2F0),
+                          color: context.appBorder,
                         ),
                         _buildDetailRow(
+                          context,
                           'Tanggal',
                           transaction.dateGroup,
                           Icons.calendar_today_outlined,
                         ),
-                        const Divider(
+                        Divider(
                           height: 1,
                           indent: 64,
                           endIndent: 16,
-                          color: Color(0xFFF0F2F0),
+                          color: context.appBorder,
                         ),
                         _buildDetailRow(
+                          context,
                           'Waktu',
                           transaction.date.contains('.')
                               ? transaction.date
                               : '12.00',
                           Icons.schedule_outlined,
                         ),
-                        const Divider(
+                        Divider(
                           height: 1,
                           indent: 64,
                           endIndent: 16,
-                          color: Color(0xFFF0F2F0),
+                          color: context.appBorder,
                         ),
                         _buildDetailRow(
+                          context,
                           'Metode',
                           'Dompet Utama',
                           Icons.account_balance_wallet_outlined,
@@ -230,8 +236,10 @@ class DetailTransactionPage extends StatelessWidget {
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF176B52),
-                        side: const BorderSide(color: Color(0xFF176B52)),
+                        foregroundColor: Theme.of(context).colorScheme.primary,
+                        side: BorderSide(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -247,7 +255,12 @@ class DetailTransactionPage extends StatelessWidget {
     );
   }
 
-  Widget _buildDetailRow(String label, String value, IconData icon) {
+  Widget _buildDetailRow(
+    BuildContext context,
+    String label,
+    String value,
+    IconData icon,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
@@ -256,7 +269,7 @@ class DetailTransactionPage extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFF2F6F2),
+              color: context.appSoftSurface,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: const Color(0xFF176B52), size: 19),
@@ -265,7 +278,7 @@ class DetailTransactionPage extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(color: Color(0xFF77847D), fontSize: 12),
+              style: TextStyle(color: context.appMutedText, fontSize: 12),
             ),
           ),
           const SizedBox(width: 8),
@@ -273,8 +286,8 @@ class DetailTransactionPage extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: const TextStyle(
-                color: Color(0xFF26342C),
+              style: TextStyle(
+                color: context.appText,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),

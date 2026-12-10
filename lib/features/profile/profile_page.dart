@@ -6,6 +6,7 @@ import 'package:transactionraka_2411533017/features/profile/security_page.dart';
 import 'package:transactionraka_2411533017/features/profile/wallet_page.dart';
 import 'package:transactionraka_2411533017/features/transactions/transactions_page.dart';
 import 'package:transactionraka_2411533017/main.dart';
+import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -161,13 +162,13 @@ class _ProfilePageState extends State<ProfilePage> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 4,
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Profil',
               style: TextStyle(
-                color: Color(0xFF1E3029),
+                color: context.appText,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
@@ -175,7 +176,7 @@ class _ProfilePageState extends State<ProfilePage> {
             SizedBox(height: 2),
             Text(
               'Pengaturan akun',
-              style: TextStyle(color: Color(0xFF77847D), fontSize: 11),
+              style: TextStyle(color: context.appMutedText, fontSize: 11),
             ),
           ],
         ),
@@ -195,6 +196,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   _buildAccountSection(),
                   const SizedBox(height: 18),
                   _buildNotificationSection(),
+                  const SizedBox(height: 18),
+                  _buildAppearanceSection(),
                   const SizedBox(height: 18),
                   _buildSupportSection(),
                   const SizedBox(height: 20),
@@ -225,8 +228,8 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: 3,
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFE3F1E9),
+        backgroundColor: context.appSurface,
+        indicatorColor: context.appAccentSurface,
         onDestinationSelected: (index) {
           if (index == 0) {
             Navigator.of(context).popUntil((route) => route.isFirst);
@@ -268,9 +271,9 @@ class _ProfilePageState extends State<ProfilePage> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appSurface,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE9EDE9)),
+        border: Border.all(color: context.appBorder),
       ),
       child: Row(
         children: [
@@ -278,12 +281,12 @@ class _ProfilePageState extends State<ProfilePage> {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: const Color(0xFFE3F1E9),
+              color: context.appAccentSurface,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.person_rounded,
-              color: Color(0xFF176B52),
+              color: context.appPrimary,
               size: 34,
             ),
           ),
@@ -294,8 +297,8 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 Text(
                   _name,
-                  style: const TextStyle(
-                    color: Color(0xFF1E3029),
+                  style: TextStyle(
+                    color: context.appText,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -303,10 +306,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 const SizedBox(height: 5),
                 Text(
                   _email,
-                  style: const TextStyle(
-                    color: Color(0xFF77847D),
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: context.appMutedText, fontSize: 12),
                 ),
               ],
             ),
@@ -316,8 +316,8 @@ class _ProfilePageState extends State<ProfilePage> {
             onPressed: _editProfile,
             tooltip: 'Edit profil',
             style: IconButton.styleFrom(
-              backgroundColor: const Color(0xFFF2F6F2),
-              foregroundColor: const Color(0xFF176B52),
+              backgroundColor: context.appSoftSurface,
+              foregroundColor: context.appPrimary,
             ),
             icon: const Icon(Icons.edit_outlined),
           ),
@@ -361,44 +361,76 @@ class _ProfilePageState extends State<ProfilePage> {
         SwitchListTile(
           key: const Key('transactionReminderSwitch'),
           value: _transactionReminder,
-          activeThumbColor: const Color(0xFF176B52),
+          activeThumbColor: context.appPrimary,
           onChanged: (value) {
             setState(() => _transactionReminder = value);
           },
           secondary: _buildMenuIcon(Icons.notifications_outlined),
-          title: const Text(
+          title: Text(
             'Pengingat transaksi',
             style: TextStyle(
-              color: Color(0xFF26342C),
+              color: context.appText,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
           ),
-          subtitle: const Text(
+          subtitle: Text(
             'Ingatkan saat ada transaksi baru',
-            style: TextStyle(color: Color(0xFF77847D), fontSize: 11),
+            style: TextStyle(color: context.appMutedText, fontSize: 11),
           ),
         ),
         const Divider(height: 1, indent: 58, endIndent: 14),
         SwitchListTile(
           key: const Key('monthlyReportSwitch'),
           value: _monthlyReport,
-          activeThumbColor: const Color(0xFF176B52),
+          activeThumbColor: context.appPrimary,
           onChanged: (value) {
             setState(() => _monthlyReport = value);
           },
           secondary: _buildMenuIcon(Icons.summarize_outlined),
-          title: const Text(
+          title: Text(
             'Laporan bulanan',
             style: TextStyle(
-              color: Color(0xFF26342C),
+              color: context.appText,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
           ),
-          subtitle: const Text(
+          subtitle: Text(
             'Ringkasan keuangan setiap bulan',
-            style: TextStyle(color: Color(0xFF77847D), fontSize: 11),
+            style: TextStyle(color: context.appMutedText, fontSize: 11),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAppearanceSection() {
+    final themeMode = ThemeModeScope.of(context);
+    final isDarkMode = themeMode.value == ThemeMode.dark;
+
+    return _buildSettingsCard(
+      title: 'Tampilan',
+      children: [
+        SwitchListTile(
+          key: const Key('darkModeSwitch'),
+          value: isDarkMode,
+          activeThumbColor: context.appPrimary,
+          onChanged: (value) {
+            themeMode.value = value ? ThemeMode.dark : ThemeMode.light;
+          },
+          secondary: _buildMenuIcon(Icons.dark_mode_outlined),
+          title: Text(
+            'Mode gelap',
+            style: TextStyle(
+              color: context.appText,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: Text(
+            'Gunakan tampilan yang lebih nyaman di kondisi redup',
+            style: TextStyle(color: context.appMutedText, fontSize: 11),
           ),
         ),
       ],
@@ -437,18 +469,18 @@ class _ProfilePageState extends State<ProfilePage> {
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
             title,
-            style: const TextStyle(
-              color: Color(0xFF1E3029),
+            style: TextStyle(
+              color: context.appText,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
           ),
         ),
         Material(
-          color: Colors.white,
+          color: context.appSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFE9EDE9)),
+            side: BorderSide(color: context.appBorder),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(children: children),
@@ -478,8 +510,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: Color(0xFF26342C),
+                    style: TextStyle(
+                      color: context.appText,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -487,15 +519,12 @@ class _ProfilePageState extends State<ProfilePage> {
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      color: Color(0xFF77847D),
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: context.appMutedText, fontSize: 11),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Color(0xFF99A49E)),
+            Icon(Icons.chevron_right_rounded, color: context.appMutedText),
           ],
         ),
       ),
@@ -507,10 +536,10 @@ class _ProfilePageState extends State<ProfilePage> {
       width: 38,
       height: 38,
       decoration: BoxDecoration(
-        color: const Color(0xFFF2F6F2),
+        color: context.appSoftSurface,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Icon(icon, color: const Color(0xFF176B52), size: 19),
+      child: Icon(icon, color: context.appPrimary, size: 19),
     );
   }
 }

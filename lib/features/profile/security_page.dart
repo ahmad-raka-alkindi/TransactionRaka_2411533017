@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class SecurityPage extends StatefulWidget {
   const SecurityPage({super.key});
@@ -103,10 +104,10 @@ class _SecurityPageState extends State<SecurityPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Keamanan',
           style: TextStyle(
-            color: Color(0xFF1E3029),
+            color: context.appText,
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -140,7 +141,7 @@ class _SecurityPageState extends State<SecurityPage> {
                       SwitchListTile(
                         key: const Key('twoFactorSwitch'),
                         value: _twoFactorEnabled,
-                        activeThumbColor: const Color(0xFF176B52),
+                        activeThumbColor: context.appPrimary,
                         onChanged: (value) {
                           setState(() => _twoFactorEnabled = value);
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -154,18 +155,18 @@ class _SecurityPageState extends State<SecurityPage> {
                           );
                         },
                         secondary: _buildIcon(Icons.verified_user_outlined),
-                        title: const Text(
+                        title: Text(
                           'Verifikasi dua langkah',
                           style: TextStyle(
-                            color: Color(0xFF26342C),
+                            color: context.appText,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Tambahan keamanan saat masuk',
                           style: TextStyle(
-                            color: Color(0xFF77847D),
+                            color: context.appMutedText,
                             fontSize: 11,
                           ),
                         ),
@@ -207,18 +208,18 @@ class _SecurityPageState extends State<SecurityPage> {
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
             title,
-            style: const TextStyle(
-              color: Color(0xFF1E3029),
+            style: TextStyle(
+              color: context.appText,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
           ),
         ),
         Material(
-          color: Colors.white,
+          color: context.appSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFE9EDE9)),
+            side: BorderSide(color: context.appBorder),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(children: children),
@@ -247,8 +248,8 @@ class _SecurityPageState extends State<SecurityPage> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: Color(0xFF26342C),
+                    style: TextStyle(
+                      color: context.appText,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -256,10 +257,7 @@ class _SecurityPageState extends State<SecurityPage> {
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      color: Color(0xFF77847D),
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: context.appMutedText, fontSize: 11),
                   ),
                 ],
               ),
@@ -284,8 +282,8 @@ class _SecurityPageState extends State<SecurityPage> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: Color(0xFF26342C),
+                  style: TextStyle(
+                    color: context.appText,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -293,10 +291,7 @@ class _SecurityPageState extends State<SecurityPage> {
                 const SizedBox(height: 3),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    color: Color(0xFF77847D),
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: context.appMutedText, fontSize: 11),
                 ),
               ],
             ),
@@ -311,10 +306,10 @@ class _SecurityPageState extends State<SecurityPage> {
       width: 38,
       height: 38,
       decoration: BoxDecoration(
-        color: const Color(0xFFF2F6F2),
+        color: context.appSoftSurface,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Icon(icon, color: const Color(0xFF176B52), size: 19),
+      child: Icon(icon, color: context.appPrimary, size: 19),
     );
   }
 }

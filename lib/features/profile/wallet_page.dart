@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
@@ -127,10 +128,10 @@ class _WalletPageState extends State<WalletPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Dompet',
           style: TextStyle(
-            color: Color(0xFF1E3029),
+            color: context.appText,
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -172,13 +173,11 @@ class _WalletPageState extends State<WalletPage> {
 
   Widget _buildWalletCard(int index, _Wallet wallet) {
     return Material(
-      color: Colors.white,
+      color: context.appSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
-          color: wallet.active
-              ? const Color(0xFF176B52)
-              : const Color(0xFFE9EDE9),
+          color: wallet.active ? context.appPrimary : context.appBorder,
           width: wallet.active ? 1.5 : 1,
         ),
       ),
@@ -194,12 +193,12 @@ class _WalletPageState extends State<WalletPage> {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE3F1E9),
+                  color: context.appAccentSurface,
                   borderRadius: BorderRadius.circular(15),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.account_balance_wallet_rounded,
-                  color: Color(0xFF176B52),
+                  color: context.appPrimary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -209,8 +208,8 @@ class _WalletPageState extends State<WalletPage> {
                   children: [
                     Text(
                       wallet.name,
-                      style: const TextStyle(
-                        color: Color(0xFF26342C),
+                      style: TextStyle(
+                        color: context.appText,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -218,8 +217,8 @@ class _WalletPageState extends State<WalletPage> {
                     const SizedBox(height: 3),
                     Text(
                       '${wallet.type} · ${wallet.balance}',
-                      style: const TextStyle(
-                        color: Color(0xFF77847D),
+                      style: TextStyle(
+                        color: context.appMutedText,
                         fontSize: 12,
                       ),
                     ),

@@ -1,50 +1,109 @@
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/features/dashboard/dashboard_page.dart';
+import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  final _themeMode = ValueNotifier(ThemeMode.light);
+
+  @override
+  void dispose() {
+    _themeMode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFF176B52);
 
-    return MaterialApp(
-      title: 'Transaction Raka',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: primaryColor,
-          primary: primaryColor,
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF5F7F4),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: const Color(0xFFF7F9F7),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 17,
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: _themeMode,
+      builder: (context, themeMode, _) => ThemeModeScope(
+        notifier: _themeMode,
+        child: MaterialApp(
+          title: 'Transaction Raka',
+          debugShowCheckedModeBanner: false,
+          themeMode: themeMode,
+          theme: _buildTheme(
+            brightness: Brightness.light,
+            primaryColor: primaryColor,
           ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFE2E9E3)),
+          darkTheme: _buildTheme(
+            brightness: Brightness.dark,
+            primaryColor: primaryColor,
           ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFE2E9E3)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: primaryColor, width: 1.5),
-          ),
+          home: const LoginPage(),
         ),
       ),
-      home: const LoginPage(),
     );
+  }
+
+  ThemeData _buildTheme({
+    required Brightness brightness,
+    required Color primaryColor,
+  }) {
+    final isDark = brightness == Brightness.dark;
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: primaryColor,
+      brightness: brightness,
+      primary: isDark ? const Color(0xFF70D0A7) : primaryColor,
+      surface: isDark ? const Color(0xFF141B18) : Colors.white,
+    );
+    final borderColor = isDark
+        ? const Color(0xFF34433B)
+        : const Color(0xFFE2E9E3);
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: isDark
+          ? const Color(0xFF101613)
+          : const Color(0xFFF5F7F4),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: isDark ? const Color(0xFF202A25) : const Color(0xFFF7F9F7),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 17,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: borderColor),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: borderColor),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
+        ),
+      ),
+    );
+  }
+}
+
+class ThemeModeScope extends InheritedNotifier<ValueNotifier<ThemeMode>> {
+  const ThemeModeScope({
+    required ValueNotifier<ThemeMode> notifier,
+    required super.child,
+    super.key,
+  }) : super(notifier: notifier);
+
+  static ValueNotifier<ThemeMode> of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<ThemeModeScope>();
+    assert(scope != null, 'ThemeModeScope is missing from the widget tree.');
+    return scope!.notifier!;
   }
 }
 
@@ -197,7 +256,6 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7F5),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -254,7 +312,7 @@ class _LoginPageState extends State<LoginPage> {
                                   width: 48,
                                   height: 48,
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: context.appSurface,
                                     borderRadius: BorderRadius.circular(15),
                                   ),
                                   clipBehavior: Clip.antiAlias,
@@ -319,9 +377,9 @@ class _LoginPageState extends State<LoginPage> {
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.appSurface,
                         borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: const Color(0xFFE7ECE8)),
+                        border: Border.all(color: context.appBorder),
                         boxShadow: const [
                           BoxShadow(
                             color: Color(0x0D20382D),
@@ -334,18 +392,18 @@ class _LoginPageState extends State<LoginPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const SizedBox(height: 5),
-                          const Text(
+                          Text(
                             'Masuk untuk melanjutkan ke akunmu.',
                             style: TextStyle(
-                              color: Color(0xFF77847D),
+                              color: context.appMutedText,
                               fontSize: 13,
                             ),
                           ),
                           const SizedBox(height: 22),
-                          const Text(
+                          Text(
                             'Email',
                             style: TextStyle(
-                              color: Color(0xFF34463C),
+                              color: context.appText,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -372,10 +430,10 @@ class _LoginPageState extends State<LoginPage> {
                             },
                           ),
                           const SizedBox(height: 16),
-                          const Text(
+                          Text(
                             'Kata sandi',
                             style: TextStyle(
-                              color: Color(0xFF34463C),
+                              color: context.appText,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -424,7 +482,7 @@ class _LoginPageState extends State<LoginPage> {
                                 height: 40,
                                 child: Checkbox(
                                   value: _rememberMe,
-                                  activeColor: const Color(0xFF176B52),
+                                  activeColor: context.appPrimary,
                                   onChanged: (value) {
                                     setState(() {
                                       _rememberMe = value ?? false;
@@ -433,10 +491,10 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                               ),
                               const SizedBox(width: 7),
-                              const Text(
+                              Text(
                                 'Ingat saya',
                                 style: TextStyle(
-                                  color: Color(0xFF77847D),
+                                  color: context.appMutedText,
                                   fontSize: 12,
                                 ),
                               ),
@@ -462,8 +520,12 @@ class _LoginPageState extends State<LoginPage> {
                             child: FilledButton(
                               onPressed: _submit,
                               style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF176B52),
-                                foregroundColor: Colors.white,
+                                backgroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .primary,
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimary,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15),
                                 ),
@@ -479,10 +541,10 @@ class _LoginPageState extends State<LoginPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Text(
+                              Text(
                                 'Belum punya akun?',
                                 style: TextStyle(
-                                  color: Color(0xFF77847D),
+                                  color: context.appMutedText,
                                   fontSize: 13,
                                 ),
                               ),
@@ -503,19 +565,19 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
                         Icons.verified_user_outlined,
-                        color: Color(0xFF176B52),
+                        color: context.appPrimary,
                         size: 15,
                       ),
                       SizedBox(width: 6),
                       Text(
                         'Akses akunmu dengan aman',
                         style: TextStyle(
-                          color: Color(0xFF77847D),
+                          color: context.appMutedText,
                           fontSize: 11,
                         ),
                       ),

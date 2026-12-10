@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class HelpPage extends StatefulWidget {
   const HelpPage({super.key});
@@ -27,10 +28,10 @@ class _HelpPageState extends State<HelpPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Pusat Bantuan',
           style: TextStyle(
-            color: Color(0xFF1E3029),
+            color: context.appText,
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -50,14 +51,14 @@ class _HelpPageState extends State<HelpPage> {
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE3F1E9),
+                        color: context.appAccentSurface,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           Icon(
                             Icons.support_agent_rounded,
-                            color: Color(0xFF176B52),
+                            color: context.appPrimary,
                             size: 30,
                           ),
                           SizedBox(width: 12),
@@ -65,7 +66,7 @@ class _HelpPageState extends State<HelpPage> {
                             child: Text(
                               'Temukan jawaban atas pertanyaan yang paling sering ditanyakan.',
                               style: TextStyle(
-                                color: Color(0xFF26342C),
+                                color: context.appText,
                                 fontSize: 13,
                                 height: 1.4,
                               ),
@@ -75,10 +76,10 @@ class _HelpPageState extends State<HelpPage> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    Text(
                       'Pertanyaan umum',
                       style: TextStyle(
-                        color: Color(0xFF1E3029),
+                        color: context.appText,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -88,16 +89,16 @@ class _HelpPageState extends State<HelpPage> {
                       Card(
                         key: Key('faq$i'),
                         margin: const EdgeInsets.only(bottom: 10),
-                        color: Colors.white,
+                        color: context.appSurface,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
-                          side: const BorderSide(color: Color(0xFFE9EDE9)),
+                          side: BorderSide(color: context.appBorder),
                         ),
                         child: ExpansionTile(
                           title: Text(
                             _faqs[i].$1,
-                            style: const TextStyle(
-                              color: Color(0xFF26342C),
+                            style: TextStyle(
+                              color: context.appText,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -111,8 +112,8 @@ class _HelpPageState extends State<HelpPage> {
                           children: [
                             Text(
                               _faqs[i].$2,
-                              style: const TextStyle(
-                                color: Color(0xFF77847D),
+                              style: TextStyle(
+                                color: context.appMutedText,
                                 fontSize: 12,
                                 height: 1.5,
                               ),

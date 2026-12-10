@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
+import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 class AddTransactionPage extends StatefulWidget {
   const AddTransactionPage({super.key});
@@ -115,10 +116,10 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 4,
-        title: const Text(
+        title: Text(
           'Tambah transaksi',
           style: TextStyle(
-            color: Color(0xFF1E3029),
+            color: context.appText,
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -139,17 +140,17 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.appSurface,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFFE9EDE9)),
+                        border: Border.all(color: context.appBorder),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Jenis transaksi',
                             style: TextStyle(
-                              color: Color(0xFF1E3029),
+                              color: context.appText,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -195,9 +196,9 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.appSurface,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFFE9EDE9)),
+                        border: Border.all(color: context.appBorder),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,7 +293,9 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                         key: const Key('submitTransactionButton'),
                         onPressed: _submit,
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF176B52),
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
@@ -319,8 +322,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   Widget _buildLabel(String label) {
     return Text(
       label,
-      style: const TextStyle(
-        color: Color(0xFF1E3029),
+      style: TextStyle(
+        color: context.appText,
         fontSize: 13,
         fontWeight: FontWeight.w600,
       ),
@@ -341,7 +344,9 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       child: Container(
         height: 48,
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF176B52) : const Color(0xFFF2F6F2),
+          color: selected
+              ? Theme.of(context).colorScheme.primary
+              : context.appSoftSurface,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
@@ -350,13 +355,17 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
             Icon(
               icon,
               size: 18,
-              color: selected ? Colors.white : const Color(0xFF66736C),
+              color: selected
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : context.appMutedText,
             ),
             const SizedBox(width: 7),
             Text(
               label,
               style: TextStyle(
-                color: selected ? Colors.white : const Color(0xFF66736C),
+                color: selected
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : context.appMutedText,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),

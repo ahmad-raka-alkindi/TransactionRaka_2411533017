@@ -181,6 +181,34 @@ void main() {
     expect(find.text('Selamat datang\nkembali'), findsOneWidget);
   });
 
+  testWidgets('dark mode applies throughout the app and can be turned off', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
+
+    await tester.tap(find.byKey(const Key('nav-profile')));
+    await tester.pumpAndSettle();
+
+    final darkModeSwitch = find.byKey(const Key('darkModeSwitch'));
+    await tester.ensureVisible(darkModeSwitch);
+    await tester.tap(darkModeSwitch);
+    await tester.pumpAndSettle();
+
+    expect(
+      Theme.of(tester.element(darkModeSwitch)).brightness,
+      Brightness.dark,
+    );
+    expect(tester.widget<SwitchListTile>(darkModeSwitch).value, isTrue);
+
+    await tester.tap(darkModeSwitch);
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(darkModeSwitch)).brightness,
+      Brightness.light,
+    );
+  });
+
   testWidgets('notification center supports marking notifications as read', (
     WidgetTester tester,
   ) async {
