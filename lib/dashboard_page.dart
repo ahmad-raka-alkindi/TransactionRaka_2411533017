@@ -65,10 +65,187 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  void _showComingSoon(String feature) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$feature akan segera tersedia.')));
+  Future<void> _showTransfer() async {
+    final amountController = TextEditingController();
+    var destination = 'Tabungan';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Transfer'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<String>(
+              initialValue: destination,
+              decoration: const InputDecoration(labelText: 'Ke dompet'),
+              items: const [
+                DropdownMenuItem(value: 'Tabungan', child: Text('Tabungan')),
+                DropdownMenuItem(
+                  value: 'Dana Darurat',
+                  child: Text('Dana Darurat'),
+                ),
+              ],
+              onChanged: (value) => destination = value ?? destination,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('transferAmountField'),
+              controller: amountController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Jumlah',
+                prefixText: 'Rp ',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('submitTransferButton'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Transfer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Transfer Rp ${amountController.text.trim()} ke $destination berhasil.',
+          ),
+        ),
+      );
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      amountController.dispose();
+    });
+  }
+
+  Future<void> _showPayment() async {
+    final nameController = TextEditingController();
+    final amountController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Pembayaran'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const Key('paymentNameField'),
+              controller: nameController,
+              decoration: const InputDecoration(labelText: 'Nama pembayaran'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('paymentAmountField'),
+              controller: amountController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Jumlah',
+                prefixText: 'Rp ',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('submitPaymentButton'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Bayar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Pembayaran ${nameController.text.trim()} sebesar Rp ${amountController.text.trim()} berhasil.',
+          ),
+        ),
+      );
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      nameController.dispose();
+      amountController.dispose();
+    });
+  }
+
+  Future<void> _showExchange() async {
+    final amountController = TextEditingController(text: '100');
+    var target = 'USD';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final amount = int.tryParse(amountController.text) ?? 0;
+          final rate = target == 'USD' ? 16400 : 430;
+          final result = amount / rate;
+          final formatted = target == 'USD'
+              ? result.toStringAsFixed(2)
+              : result.toStringAsFixed(0);
+          return AlertDialog(
+            title: const Text('Kurs mata uang'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  key: const Key('exchangeAmountField'),
+                  controller: amountController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Nilai (Rp)'),
+                  onChanged: (_) => setDialogState(() {}),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: target,
+                  decoration: const InputDecoration(labelText: 'Konversi ke'),
+                  items: const [
+                    DropdownMenuItem(value: 'USD', child: Text('USD')),
+                    DropdownMenuItem(value: 'JPY', child: Text('JPY')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => target = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  '$formatted $target',
+                  key: const Key('exchangeResult'),
+                  style: const TextStyle(
+                    color: Color(0xFF176B52),
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Tutup'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (confirmed == true) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      amountController.dispose();
+    });
   }
 
   @override
@@ -356,23 +533,27 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _buildQuickActions() {
     const actions = [
-      (Icons.add_rounded, 'Tambah', 'Tambah transaksi'),
-      (Icons.swap_horiz_rounded, 'Transfer', 'Transfer'),
-      (Icons.receipt_long_outlined, 'Bayar', 'Pembayaran'),
-      (Icons.currency_exchange_rounded, 'Kurs', 'Kurs mata uang'),
+      (Icons.add_rounded, 'Tambah'),
+      (Icons.swap_horiz_rounded, 'Transfer'),
+      (Icons.receipt_long_outlined, 'Bayar'),
+      (Icons.currency_exchange_rounded, 'Kurs'),
     ];
 
     return Row(
       children: [
-        for (final (icon, label, feature) in actions)
+        for (final (icon, label) in actions)
           Expanded(
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: () {
                 if (label == 'Tambah') {
                   _openAddTransaction();
+                } else if (label == 'Transfer') {
+                  _showTransfer();
+                } else if (label == 'Bayar') {
+                  _showPayment();
                 } else {
-                  _showComingSoon(feature);
+                  _showExchange();
                 }
               },
               child: Padding(

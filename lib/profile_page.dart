@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:transactionraka_2411533017/about_page.dart';
 import 'package:transactionraka_2411533017/analytics_page.dart';
+import 'package:transactionraka_2411533017/help_page.dart';
 import 'package:transactionraka_2411533017/main.dart';
 import 'package:transactionraka_2411533017/security_page.dart';
 import 'package:transactionraka_2411533017/transactions_page.dart';
@@ -37,6 +39,16 @@ class _ProfilePageState extends State<ProfilePage> {
   void _openWallet() {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const WalletPage()));
+  }
+
+  void _openHelp() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const HelpPage()));
+  }
+
+  void _openAbout() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const AboutPage()));
   }
 
   Future<void> _editProfile() async {
@@ -142,12 +154,6 @@ class _ProfilePageState extends State<ProfilePage> {
         (route) => false,
       );
     }
-  }
-
-  void _showComingSoon(String feature) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$feature akan segera tersedia.')));
   }
 
   @override
@@ -407,14 +413,14 @@ class _ProfilePageState extends State<ProfilePage> {
           icon: Icons.help_outline_rounded,
           title: 'Pusat bantuan',
           subtitle: 'Pertanyaan yang sering diajukan',
-          onTap: () => _showComingSoon('Pusat bantuan'),
+          onTap: _openHelp,
         ),
         const Divider(height: 1, indent: 58, endIndent: 14),
         _buildMenuRow(
           icon: Icons.info_outline_rounded,
           title: 'Tentang aplikasi',
           subtitle: 'Transaction Raka versi 1.0.0',
-          onTap: () => _showComingSoon('Informasi aplikasi'),
+          onTap: _openAbout,
         ),
       ],
     );

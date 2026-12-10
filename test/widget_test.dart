@@ -273,4 +273,143 @@ void main() {
     expect(find.text('Dana Darurat'), findsOneWidget);
     expect(find.text('Dompet berhasil ditambahkan.'), findsOneWidget);
   });
+
+  testWidgets('support and about pages can be opened from profile', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
+
+    await tester.tap(find.byKey(const Key('nav-profile')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Pusat bantuan'));
+    await tester.tap(find.text('Pusat bantuan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pertanyaan umum'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('faq0')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Buka halaman Transaksi, tekan tombol tambah, lalu isi data transaksi dan simpan.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Tentang aplikasi'));
+    await tester.tap(find.text('Tentang aplikasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Transaction Raka'), findsOneWidget);
+    expect(find.text('Versi 1.0.0'), findsOneWidget);
+  });
+
+  testWidgets('login supports registration and password reset', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.tap(find.text('Lupa kata sandi?'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('resetEmailField')),
+      'raka@email.com',
+    );
+    await tester.tap(find.byKey(const Key('sendResetButton')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tautan reset dikirim'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Daftar'));
+    await tester.tap(find.text('Daftar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('registerNameField')),
+      'Raka Baru',
+    );
+    await tester.enterText(
+      find.byKey(const Key('registerEmailField')),
+      'raka.baru@email.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('registerPasswordField')),
+      '123456',
+    );
+    await tester.tap(find.byKey(const Key('submitRegisterButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Daftar akun'), findsNothing);
+  });
+
+  testWidgets(
+    'dashboard quick actions support transfer, payment, and exchange',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp());
+      await openDashboard(tester);
+
+      await tester.ensureVisible(find.text('Transfer'));
+      await tester.tap(find.text('Transfer'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('transferAmountField')),
+        '500000',
+      );
+      await tester.tap(find.byKey(const Key('submitTransferButton')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Transfer Rp 500000'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Bayar'));
+      await tester.tap(find.text('Bayar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('paymentNameField')),
+        'Tagihan Internet',
+      );
+      await tester.enterText(
+        find.byKey(const Key('paymentAmountField')),
+        '350000',
+      );
+      await tester.tap(find.byKey(const Key('submitPaymentButton')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pembayaran'), findsNothing);
+
+      await tester.ensureVisible(find.text('Kurs'));
+      await tester.tap(find.text('Kurs'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('exchangeAmountField')),
+        '16400',
+      );
+      expect(find.textContaining('USD'), findsWidgets);
+    },
+  );
+
+  testWidgets('receipt can be viewed and analytics period can change', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
+
+    final transactionTitle = find.text('Gaji Bulanan');
+    await tester.ensureVisible(transactionTitle);
+    await tester.tap(transactionTitle);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('downloadReceiptButton')));
+    await tester.tap(find.byKey(const Key('downloadReceiptButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Bukti transaksi'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('closeReceiptButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('nav-analytics')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('analyticsPeriodButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('periodNovember2026')));
+    await tester.pumpAndSettle();
+    expect(find.text('November 2026'), findsOneWidget);
+  });
 }

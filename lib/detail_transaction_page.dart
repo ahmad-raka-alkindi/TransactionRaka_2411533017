@@ -194,11 +194,33 @@ class DetailTransactionPage extends StatelessWidget {
                     child: OutlinedButton.icon(
                       key: const Key('downloadReceiptButton'),
                       onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Unduh bukti transaksi segera tersedia.',
+                        showDialog<void>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('Bukti transaksi'),
+                            content: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Jenis: $typeLabel'),
+                                const SizedBox(height: 8),
+                                Text('Nama: ${transaction.title}'),
+                                const SizedBox(height: 8),
+                                Text('Kategori: ${transaction.category}'),
+                                const SizedBox(height: 8),
+                                Text('Jumlah: ${transaction.amount}'),
+                                const SizedBox(height: 8),
+                                Text('Tanggal: ${transaction.dateGroup}'),
+                              ],
                             ),
+                            actions: [
+                              FilledButton(
+                                key: const Key('closeReceiptButton'),
+                                onPressed: () =>
+                                    Navigator.of(dialogContext).pop(),
+                                child: const Text('Selesai'),
+                              ),
+                            ],
                           ),
                         );
                       },

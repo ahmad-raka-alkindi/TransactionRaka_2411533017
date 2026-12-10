@@ -3,8 +3,15 @@ import 'package:transactionraka_2411533017/transaction_data.dart';
 import 'package:transactionraka_2411533017/transactions_page.dart';
 import 'package:transactionraka_2411533017/profile_page.dart';
 
-class AnalyticsPage extends StatelessWidget {
+class AnalyticsPage extends StatefulWidget {
   const AnalyticsPage({super.key});
+
+  @override
+  State<AnalyticsPage> createState() => _AnalyticsPageState();
+}
+
+class _AnalyticsPageState extends State<AnalyticsPage> {
+  String _period = 'Desember 2026';
 
   int _amountValue(FinanceTransaction transaction) {
     final digits = transaction.amount.replaceAll(RegExp(r'[^0-9]'), '');
@@ -30,6 +37,34 @@ class AnalyticsPage extends StatelessWidget {
   void _openProfile(BuildContext context) {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const ProfilePage()));
+  }
+
+  Future<void> _selectPeriod() async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final period in [
+              'Desember 2026',
+              'November 2026',
+              'Oktober 2026',
+            ])
+              ListTile(
+                key: Key('period${period.replaceAll(' ', '')}'),
+                title: Text(period),
+                trailing: _period == period
+                    ? const Icon(Icons.check_circle, color: Color(0xFF176B52))
+                    : null,
+                onTap: () => Navigator.of(sheetContext).pop(period),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected != null) setState(() => _period = selected);
   }
 
   @override
@@ -65,7 +100,7 @@ class AnalyticsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 4,
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
@@ -78,7 +113,7 @@ class AnalyticsPage extends StatelessWidget {
             ),
             SizedBox(height: 2),
             Text(
-              'Pahami arus uangmu',
+              _period,
               style: TextStyle(color: Color(0xFF77847D), fontSize: 11),
             ),
           ],
@@ -86,13 +121,7 @@ class AnalyticsPage extends StatelessWidget {
         actions: [
           IconButton(
             key: const Key('analyticsPeriodButton'),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Filter periode akan segera tersedia.'),
-                ),
-              );
-            },
+            onPressed: _selectPeriod,
             tooltip: 'Pilih periode',
             icon: const Icon(Icons.calendar_month_outlined),
           ),

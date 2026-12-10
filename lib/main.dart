@@ -82,6 +82,118 @@ class _LoginPageState extends State<LoginPage> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _showForgotPassword() async {
+    final emailController = TextEditingController();
+    final sent = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Lupa kata sandi'),
+        content: TextField(
+          key: const Key('resetEmailField'),
+          controller: emailController,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(
+            labelText: 'Email',
+            prefixIcon: Icon(Icons.mail_outline_rounded),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('sendResetButton'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Kirim tautan'),
+          ),
+        ],
+      ),
+    );
+    if (sent == true && mounted) {
+      _showMessage(
+        emailController.text.trim().isEmpty
+            ? 'Masukkan email untuk menerima tautan reset.'
+            : 'Tautan reset dikirim ke ${emailController.text.trim()}.',
+      );
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      emailController.dispose();
+    });
+  }
+
+  Future<void> _showRegister() async {
+    final nameController = TextEditingController();
+    final emailController = TextEditingController();
+    final passwordController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final registered = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Daftar akun'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                key: const Key('registerNameField'),
+                controller: nameController,
+                decoration: const InputDecoration(labelText: 'Nama'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Wajib diisi'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('registerEmailField'),
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Email'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Wajib diisi'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('registerPasswordField'),
+                controller: passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Kata sandi'),
+                validator: (value) => value == null || value.length < 6
+                    ? 'Minimal 6 karakter'
+                    : null,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('submitRegisterButton'),
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.of(dialogContext).pop(true);
+              }
+            },
+            child: const Text('Daftar'),
+          ),
+        ],
+      ),
+    );
+    if (registered == true && mounted) {
+      _showMessage('Akun ${nameController.text.trim()} berhasil dibuat.');
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      nameController.dispose();
+      emailController.dispose();
+      passwordController.dispose();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     const inkColor = Color(0xFF1E3029);
@@ -264,9 +376,7 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                               const Spacer(),
                               TextButton(
-                                onPressed: () => _showMessage(
-                                  'Fitur lupa kata sandi belum tersedia.',
-                                ),
+                                onPressed: _showForgotPassword,
                                 style: TextButton.styleFrom(
                                   padding: EdgeInsets.zero,
                                   minimumSize: Size.zero,
@@ -308,8 +418,7 @@ class _LoginPageState extends State<LoginPage> {
                           style: TextStyle(color: mutedColor, fontSize: 14),
                         ),
                         TextButton(
-                          onPressed: () =>
-                              _showMessage('Fitur pendaftaran belum tersedia.'),
+                          onPressed: _showRegister,
                           child: const Text(
                             'Daftar',
                             style: TextStyle(fontWeight: FontWeight.w700),
