@@ -242,4 +242,35 @@ void main() {
     );
     expect(switchTile.value, isTrue);
   });
+
+  testWidgets('wallet page can add and switch active wallet', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await openDashboard(tester);
+
+    await tester.tap(find.byKey(const Key('nav-profile')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dompet'));
+    await tester.tap(find.text('Dompet'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dompet Utama'), findsOneWidget);
+    expect(find.text('Tabungan'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('walletItem1')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('addWalletButton')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('walletNameField')),
+      'Dana Darurat',
+    );
+    await tester.tap(find.byKey(const Key('saveWalletButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dana Darurat'), findsOneWidget);
+    expect(find.text('Dompet berhasil ditambahkan.'), findsOneWidget);
+  });
 }

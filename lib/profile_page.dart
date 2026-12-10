@@ -3,6 +3,7 @@ import 'package:transactionraka_2411533017/analytics_page.dart';
 import 'package:transactionraka_2411533017/main.dart';
 import 'package:transactionraka_2411533017/security_page.dart';
 import 'package:transactionraka_2411533017/transactions_page.dart';
+import 'package:transactionraka_2411533017/wallet_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -31,6 +32,11 @@ class _ProfilePageState extends State<ProfilePage> {
   void _openSecurity() {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const SecurityPage()));
+  }
+
+  void _openWallet() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const WalletPage()));
   }
 
   Future<void> _editProfile() async {
@@ -336,7 +342,7 @@ class _ProfilePageState extends State<ProfilePage> {
           icon: Icons.account_balance_wallet_outlined,
           title: 'Dompet',
           subtitle: 'Dompet Utama',
-          onTap: () => _showComingSoon('Pengaturan dompet'),
+          onTap: _openWallet,
         ),
       ],
     );
