@@ -870,7 +870,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Dana Darurat'), findsOneWidget);
-    expect(find.text('Dompet berhasil disimpan di perangkat.'), findsOneWidget);
+    expect(find.text('Dompet berhasil disimpan.'), findsOneWidget);
   });
 
   testWidgets('support and about pages can be opened from profile', (

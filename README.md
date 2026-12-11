@@ -1,33 +1,29 @@
-# transactionraka_2411533017
+# Transaction Raka
 
-A new Flutter project.
+## Firebase setup
 
-## Getting Started
+The Android app uses Firebase Authentication (email/password) and Cloud
+Firestore. In the Firebase Console for `transactionapps-329c9`:
 
-This project is a starting point for a Flutter application.
+1. Enable **Authentication > Email/Password**.
+2. Create a **Firestore Database**.
+3. Publish the rules from [`firestore.rules`](firestore.rules).
+4. Keep `android/app/google-services.json` registered for package
+   `com.transaction.raka`.
 
-A few resources to get you started if this is your first Flutter project:
+The app stores records under `users/{uid}/transactions` and
+`users/{uid}/wallets`. The rules restrict each user to their own documents.
+The first successful online load migrates existing local transactions and
+wallets to Firestore. Local copies are removed only after server verification;
+conflicting records are left on the device and reported rather than overwritten.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-
-## Firebase Authentication
-
-The Android app uses Firebase Authentication with email and password. Keep the
-Firebase Android configuration at `android/app/google-services.json` and ensure
-its registered package matches `com.transaction.raka`. Enable the Email/Password
-provider in Firebase Console under Authentication > Sign-in method.
-Flutter options are generated in `lib/firebase_options.dart` by running
-`flutterfire configure --project=transactionapps-329c9 --platforms=android`.
+Firestore's mobile offline persistence is enabled, so previously loaded data
+can be viewed offline and offline writes are queued for synchronization when
+connectivity returns. Firebase Authentication also keeps its normal local
+session state. Exchange rates are fetched from the Frankfurter API and are not
+stored locally.
 
 ## Exchange rates
 
-The currency calculator fetches the latest IDR rates from the public Frankfurter
+The currency calculator fetches current IDR rates from the public Frankfurter
 API (`https://api.frankfurter.dev/v1/latest?base=IDR`). No API key is required.
-The latest successful response is cached locally for offline viewing; cached
-rates display their source and API date in the calculator.

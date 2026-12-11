@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -6,19 +9,27 @@ import 'package:transactionraka_2411533017/features/dashboard/dashboard_page.dar
 import 'package:transactionraka_2411533017/services/auth_service.dart';
 import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
 import 'package:transactionraka_2411533017/services/finance_transaction_store.dart';
+import 'package:transactionraka_2411533017/services/wallet_store.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(const MyApp());
+  await FrankfurterExchangeRateService.clearLocalCache();
+  runApp(const MyApp(useCloudStores: true));
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key, this.authService, this.exchangeRateService});
+  const MyApp({
+    super.key,
+    this.authService,
+    this.exchangeRateService,
+    this.useCloudStores = false,
+  });
 
   final AuthService? authService;
   final ExchangeRateService? exchangeRateService;
+  final bool useCloudStores;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -30,17 +41,43 @@ class _MyAppState extends State<MyApp> {
       widget.authService ?? FirebaseEmailAuthService();
   late final FrankfurterExchangeRateService? _ownedExchangeRateService =
       widget.exchangeRateService == null
-      ? FrankfurterExchangeRateService()
+      ? FrankfurterExchangeRateService(cacheLocally: !widget.useCloudStores)
       : null;
   late final ExchangeRateService _exchangeRateService =
       widget.exchangeRateService ?? _ownedExchangeRateService!;
-  final _financeTransactionStore = FinanceTransactionStore();
+  late final _financeTransactionStore = FinanceTransactionStore(
+    firestore: widget.useCloudStores ? FirebaseFirestore.instance : null,
+  );
+  late final _walletStore = WalletStore(
+    firestore: widget.useCloudStores ? FirebaseFirestore.instance : null,
+  );
+  final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+  StreamSubscription<String>? _transactionWriteErrors;
+  StreamSubscription<String>? _walletWriteErrors;
+
+  @override
+  void initState() {
+    super.initState();
+    _transactionWriteErrors = _financeTransactionStore.writeErrors.listen(
+      _showStorageError,
+    );
+    _walletWriteErrors = _walletStore.writeErrors.listen(_showStorageError);
+  }
+
+  void _showStorageError(String message) {
+    _scaffoldMessengerKey.currentState?.showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
 
   @override
   void dispose() {
+    unawaited(_transactionWriteErrors?.cancel());
+    unawaited(_walletWriteErrors?.cancel());
     _themeMode.dispose();
     _ownedExchangeRateService?.dispose();
     _financeTransactionStore.dispose();
+    _walletStore.dispose();
     super.dispose();
   }
 
@@ -58,19 +95,23 @@ class _MyAppState extends State<MyApp> {
             exchangeRateService: _exchangeRateService,
             child: FinanceTransactionStoreScope(
               store: _financeTransactionStore,
-              child: MaterialApp(
-                title: 'Transaction Raka',
-                debugShowCheckedModeBanner: false,
-                themeMode: themeMode,
-                theme: _buildTheme(
-                  brightness: Brightness.light,
-                  primaryColor: primaryColor,
+              child: WalletStoreScope(
+                store: _walletStore,
+                child: MaterialApp(
+                  scaffoldMessengerKey: _scaffoldMessengerKey,
+                  title: 'Transaction Raka',
+                  debugShowCheckedModeBanner: false,
+                  themeMode: themeMode,
+                  theme: _buildTheme(
+                    brightness: Brightness.light,
+                    primaryColor: primaryColor,
+                  ),
+                  darkTheme: _buildTheme(
+                    brightness: Brightness.dark,
+                    primaryColor: primaryColor,
+                  ),
+                  home: const AppEntryPage(),
                 ),
-                darkTheme: _buildTheme(
-                  brightness: Brightness.dark,
-                  primaryColor: primaryColor,
-                ),
-                home: const AppEntryPage(),
               ),
             ),
           ),

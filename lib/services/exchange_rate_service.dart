@@ -70,6 +70,7 @@ class FrankfurterExchangeRateService implements ExchangeRateService {
   FrankfurterExchangeRateService({
     http.Client? client,
     Future<SharedPreferences> Function()? preferencesProvider,
+    this.cacheLocally = true,
   }) : _client = client ?? http.Client(),
        _preferencesProvider =
            preferencesProvider ?? SharedPreferences.getInstance;
@@ -81,6 +82,12 @@ class FrankfurterExchangeRateService implements ExchangeRateService {
 
   final http.Client _client;
   final Future<SharedPreferences> Function() _preferencesProvider;
+  final bool cacheLocally;
+
+  static Future<void> clearLocalCache() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(_cacheKey);
+  }
 
   @override
   Future<ExchangeRateSnapshot> fetchLatestRates() async {
@@ -99,6 +106,10 @@ class FrankfurterExchangeRateService implements ExchangeRateService {
         throw const FormatException('Format respons kurs tidak valid.');
       }
       final snapshot = ExchangeRateSnapshot.fromJson(decoded);
+      if (!cacheLocally) {
+        await (await _preferencesProvider()).remove(_cacheKey);
+        return snapshot;
+      }
       final saved = await (await _preferencesProvider()).setString(
         _cacheKey,
         response.body,
@@ -123,6 +134,11 @@ class FrankfurterExchangeRateService implements ExchangeRateService {
   }
 
   Future<ExchangeRateSnapshot> _loadCachedRates(Object cause) async {
+    if (!cacheLocally) {
+      throw ExchangeRateException(
+        'Kurs terbaru gagal dimuat ($cause) dan cache lokal dinonaktifkan.',
+      );
+    }
     final preferences = await _preferencesProvider();
     final cachedJson = preferences.getString(_cacheKey);
     if (cachedJson == null) {

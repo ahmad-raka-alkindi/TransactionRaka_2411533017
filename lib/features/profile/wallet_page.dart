@@ -11,7 +11,7 @@ class WalletPage extends StatefulWidget {
 }
 
 class _WalletPageState extends State<WalletPage> {
-  final _walletStore = WalletStore();
+  late WalletStore _walletStore;
   List<Wallet> _wallets = const [];
   String? _loadedUserId;
   String? _loadError;
@@ -21,6 +21,8 @@ class _WalletPageState extends State<WalletPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_loadedUserId != null) return;
+    _walletStore = WalletStoreScope.of(context);
+    _walletStore.addListener(_handleWalletStoreChanged);
     final userId = AuthServiceScope.of(context).currentUserId;
     if (userId == null) {
       _loadedUserId = '';
@@ -30,6 +32,19 @@ class _WalletPageState extends State<WalletPage> {
     }
     _loadedUserId = userId;
     _loadWallets(userId);
+  }
+
+  @override
+  void dispose() {
+    if (_loadedUserId != null) {
+      _walletStore.removeListener(_handleWalletStoreChanged);
+    }
+    super.dispose();
+  }
+
+  void _handleWalletStoreChanged() {
+    if (!mounted) return;
+    setState(() => _wallets = _walletStore.wallets);
   }
 
   Future<void> _loadWallets(String userId) async {
@@ -127,9 +142,7 @@ class _WalletPageState extends State<WalletPage> {
         if (!mounted) return;
         setState(() => _wallets = _walletStore.wallets);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Dompet berhasil disimpan di perangkat.'),
-          ),
+          const SnackBar(content: Text('Dompet berhasil disimpan.')),
         );
       } on WalletStoreException catch (error) {
         ScaffoldMessenger.of(context)

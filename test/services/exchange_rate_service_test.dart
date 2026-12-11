@@ -64,4 +64,22 @@ void main() {
       ),
     );
   });
+
+  test(
+    'does not persist fetched rates when local caching is disabled',
+    () async {
+      final client = MockClient((_) async => http.Response(_responseBody, 200));
+      final service = FrankfurterExchangeRateService(
+        client: client,
+        cacheLocally: false,
+      );
+      addTearDown(service.dispose);
+
+      final snapshot = await service.fetchLatestRates();
+      final preferences = await SharedPreferences.getInstance();
+
+      expect(snapshot.isFromCache, isFalse);
+      expect(preferences.getString('frankfurter_rates_idr_v1'), isNull);
+    },
+  );
 }
