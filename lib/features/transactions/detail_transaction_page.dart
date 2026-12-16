@@ -1,3 +1,4 @@
+// Menampilkan rincian satu transaksi serta menyediakan aksi edit, hapus, dan bukti.
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
 import 'package:transactionraka_2411533017/features/transactions/add_transaction_page.dart';
@@ -12,6 +13,7 @@ class DetailTransactionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Warna dan label dibedakan agar pemasukan mudah dikenali dari pengeluaran.
     final amountColor = transaction.isIncome
         ? const Color(0xFF176B52)
         : context.appText;

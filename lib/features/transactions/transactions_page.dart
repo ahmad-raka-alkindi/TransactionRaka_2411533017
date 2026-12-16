@@ -1,3 +1,4 @@
+// Menampilkan riwayat transaksi dengan pencarian, filter, dan pengelompokan tanggal.
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
 import 'package:transactionraka_2411533017/features/analytics/analytics_page.dart';
@@ -22,6 +23,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   _TransactionTypeFilter _filter = _TransactionTypeFilter.semua;
 
   List<FinanceTransaction> get _filteredTransactions {
+    // Pencarian mencocokkan judul, kategori, dan nominal asal bila tersedia.
     final query = _searchController.text.trim().toLowerCase();
     return FinanceTransactionStoreScope.of(context).transactions.where((
       transaction,
@@ -41,6 +43,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   Map<String, List<FinanceTransaction>> get _transactionsByDate {
+    // Kelompokkan hasil filter memakai label tanggal untuk menyusun daftar.
     final grouped = <String, List<FinanceTransaction>>{};
     for (final transaction in _filteredTransactions) {
       grouped

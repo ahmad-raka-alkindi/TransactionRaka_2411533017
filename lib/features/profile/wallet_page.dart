@@ -1,3 +1,4 @@
+// Halaman untuk melihat, menambah, dan memilih dompet aktif pada WalletStore.
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/services/auth_service.dart';
 import 'package:transactionraka_2411533017/services/wallet_store.dart';
@@ -21,6 +22,7 @@ class _WalletPageState extends State<WalletPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_loadedUserId != null) return;
+    // Dengarkan perubahan store agar daftar ikut diperbarui setelah operasi selesai.
     _walletStore = WalletStoreScope.of(context);
     _walletStore.addListener(_handleWalletStoreChanged);
     final userId = AuthServiceScope.of(context).currentUserId;

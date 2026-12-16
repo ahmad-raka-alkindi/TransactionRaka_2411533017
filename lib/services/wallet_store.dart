@@ -1,3 +1,4 @@
+// Model dompet dan pengelola penyimpanan dompet lokal/cloud per akun pengguna.
 import 'dart:async';
 import 'dart:convert';
 
@@ -5,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// Data dompet yang disimpan; dompet hanya label, bukan saldo bank sungguhan.
 class Wallet {
   const Wallet({
     required this.id,
@@ -85,6 +87,7 @@ class WalletStore extends ChangeNotifier {
       );
     }
 
+    // Gunakan Firestore jika tersedia; selain itu data disimpan di perangkat.
     if (firestore != null) {
       await _loadFromCloud(userId);
       return;
@@ -156,6 +159,7 @@ class WalletStore extends ChangeNotifier {
     final collection = _walletCollection(userId);
 
     try {
+      // Salin data SharedPreferences lama sebelum menghapusnya dari perangkat.
       if (hasLegacyData) {
         final legacyStore = WalletStore(
           preferencesProvider: _preferencesProvider,
@@ -215,6 +219,7 @@ class WalletStore extends ChangeNotifier {
     QuerySnapshot<Map<String, dynamic>> serverSnapshot,
     List<Wallet> legacyWallets,
   ) async {
+    // Hindari menimpa data cloud yang berbeda dan verifikasi hasil migrasi.
     final existing = {
       for (final document in serverSnapshot.docs)
         document.id: _walletFromDocument(document),
@@ -291,6 +296,7 @@ class WalletStore extends ChangeNotifier {
       first.isActive == second.isActive;
 
   Future<void> _useLocalFallback(String userId) async {
+    // Saat Firestore offline, aplikasi tetap dapat membaca/menulis data lokal.
     final localStore = WalletStore(preferencesProvider: _preferencesProvider);
     await localStore._loadFromPreferences(userId);
     _preferences = localStore._preferences;
@@ -319,6 +325,7 @@ class WalletStore extends ChangeNotifier {
         )) {
           throw const WalletStoreException('Nama dompet sudah digunakan.');
         }
+        // ID berbasis waktu mengurangi kemungkinan bentrok antar-dompet.
         final id =
             '${DateTime.now().microsecondsSinceEpoch}-${_wallets.length}';
         final updated = [
@@ -348,6 +355,7 @@ class WalletStore extends ChangeNotifier {
     if (!_wallets.any((wallet) => wallet.id == id)) {
       throw const WalletStoreException('Dompet yang dipilih tidak ditemukan.');
     }
+    // Pastikan tepat satu dompet aktif dengan menonaktifkan dompet lainnya.
     final updated = [
       for (final wallet in _wallets) wallet.copyWith(isActive: wallet.id == id),
     ];
@@ -394,6 +402,7 @@ class WalletStore extends ChangeNotifier {
     Future<void> pendingWrite, {
     required void Function() rollback,
   }) {
+    // Perubahan UI dilakukan optimistis; jika sinkronisasi gagal, pulihkan state.
     unawaited(
       pendingWrite.then<void>(
         (_) {},
@@ -408,6 +417,7 @@ class WalletStore extends ChangeNotifier {
   }
 
   Future<void> _runSerialized(Future<void> Function() operation) {
+    // Antrikan perubahan agar operasi simpan tidak saling mendahului.
     final previous = _operationTail;
     final completion = Completer<void>();
     _operationTail = completion.future;

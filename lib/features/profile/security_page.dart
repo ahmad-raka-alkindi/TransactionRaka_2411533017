@@ -1,3 +1,4 @@
+// Menyediakan pengaturan keamanan akun, khususnya perubahan kata sandi Firebase.
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/services/auth_service.dart';
@@ -12,6 +13,7 @@ class SecurityPage extends StatefulWidget {
 
 class _SecurityPageState extends State<SecurityPage> {
   Future<void> _changePassword() async {
+    // Validasi kata sandi lama, kata sandi baru, dan konfirmasi sebelum dikirim.
     final formKey = GlobalKey<FormState>();
     var currentPassword = '';
     var newPassword = '';

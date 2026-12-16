@@ -1,6 +1,8 @@
+// Abstraksi autentikasi dan implementasinya menggunakan Firebase Authentication.
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+// Kontrak autentikasi agar halaman tidak bergantung langsung pada Firebase.
 abstract interface class AuthService {
   String? get currentUserId;
   String? get currentUserDisplayName;
@@ -27,6 +29,7 @@ abstract interface class AuthService {
   Future<void> signOut();
 }
 
+// Menangani pendaftaran, login, reset kata sandi, dan sesi akun Firebase.
 class FirebaseEmailAuthService implements AuthService {
   FirebaseEmailAuthService([FirebaseAuth? firebaseAuth])
     : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
@@ -104,6 +107,7 @@ class FirebaseEmailAuthService implements AuthService {
         message: 'Akun email tidak ditemukan.',
       );
     }
+    // Firebase mewajibkan autentikasi ulang sebelum kredensial dapat diubah.
     await user.reauthenticateWithCredential(
       EmailAuthProvider.credential(email: email, password: currentPassword),
     );
@@ -114,6 +118,7 @@ class FirebaseEmailAuthService implements AuthService {
   Future<void> signOut() => _firebaseAuth.signOut();
 }
 
+// Membagikan AuthService melalui widget tree tanpa meneruskan parameter berulang.
 class AuthServiceScope extends InheritedWidget {
   const AuthServiceScope({
     required this.authService,

@@ -1,3 +1,4 @@
+// Titik masuk aplikasi: menyiapkan Firebase, tema, layanan, dan alur autentikasi.
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -14,11 +15,13 @@ import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Firebase harus siap sebelum widget aplikasi mulai menggunakan layanannya.
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await FrankfurterExchangeRateService.clearLocalCache();
   runApp(const MyApp(useCloudStores: true));
 }
 
+// Menyediakan konfigurasi utama dan membagikan layanan ke seluruh halaman.
 class MyApp extends StatefulWidget {
   const MyApp({
     super.key,
@@ -85,6 +88,7 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFF176B52);
 
+    // Scope membuat layanan dan pengaturan tema dapat diakses dari halaman turunannya.
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: _themeMode,
       builder: (context, themeMode, _) => ThemeModeScope(
@@ -179,6 +183,7 @@ class ThemeModeScope extends InheritedNotifier<ValueNotifier<ThemeMode>> {
   }
 }
 
+// Memilih halaman login atau beranda berdasarkan perubahan status autentikasi.
 class AppEntryPage extends StatefulWidget {
   const AppEntryPage({super.key});
 
@@ -201,6 +206,7 @@ class _AppEntryPageState extends State<AppEntryPage> {
 
   @override
   Widget build(BuildContext context) {
+    // StreamBuilder memperbarui tampilan otomatis saat pengguna masuk atau keluar.
     return StreamBuilder<String?>(
       stream: _authChanges,
       builder: (context, snapshot) {
@@ -243,6 +249,7 @@ class _AuthenticatedHomeState extends State<_AuthenticatedHome> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Muat data hanya sekali untuk akun yang sedang aktif.
     _loadFuture ??= FinanceTransactionStoreScope.of(context)
         .loadForUser(widget.userId);
   }
@@ -336,6 +343,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _submit() async {
+    // Cegah pengiriman ganda dan autentikasi hanya setelah validasi form lolos.
     if (_isSubmitting || !_formKey.currentState!.validate()) return;
 
     setState(() => _isSubmitting = true);

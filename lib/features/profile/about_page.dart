@@ -1,3 +1,4 @@
+// Menampilkan nama, versi, dan deskripsi singkat aplikasi.
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 

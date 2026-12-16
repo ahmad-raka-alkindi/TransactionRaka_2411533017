@@ -1,3 +1,4 @@
+// Mengambil kurs mata uang berbasis IDR dan menyediakan cache untuk kondisi offline.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -6,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+// Data kurs hasil pengambilan API atau cache, termasuk tanggal dan status sumber.
 class ExchangeRateSnapshot {
   const ExchangeRateSnapshot({
     required this.date,
@@ -66,6 +68,7 @@ abstract interface class ExchangeRateService {
   Future<ExchangeRateSnapshot> fetchLatestRates();
 }
 
+// Implementasi layanan kurs Frankfurter dengan cache lokal opsional.
 class FrankfurterExchangeRateService implements ExchangeRateService {
   FrankfurterExchangeRateService({
     http.Client? client,
@@ -92,6 +95,7 @@ class FrankfurterExchangeRateService implements ExchangeRateService {
   @override
   Future<ExchangeRateSnapshot> fetchLatestRates() async {
     try {
+      // Batasi waktu tunggu agar permintaan kurs tidak menggantung terlalu lama.
       final response = await _client
           .get(_endpoint, headers: const {'Accept': 'application/json'})
           .timeout(const Duration(seconds: 12));
@@ -134,6 +138,7 @@ class FrankfurterExchangeRateService implements ExchangeRateService {
   }
 
   Future<ExchangeRateSnapshot> _loadCachedRates(Object cause) async {
+    // Jika API gagal, gunakan cache; bila cache tidak ada, teruskan error yang jelas.
     if (!cacheLocally) {
       throw ExchangeRateException(
         'Kurs terbaru gagal dimuat ($cause) dan cache lokal dinonaktifkan.',
@@ -172,6 +177,7 @@ class ExchangeRateException implements Exception {
   String toString() => message;
 }
 
+// Menyediakan ExchangeRateService ke widget turunannya.
 class ExchangeRateServiceScope extends InheritedWidget {
   const ExchangeRateServiceScope({
     required this.exchangeRateService,

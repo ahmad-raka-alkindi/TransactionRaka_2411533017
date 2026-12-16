@@ -1,3 +1,4 @@
+// Ekstensi BuildContext untuk mengambil warna tema dan warna permukaan aplikasi.
 import 'package:flutter/material.dart';
 
 extension AppColors on BuildContext {

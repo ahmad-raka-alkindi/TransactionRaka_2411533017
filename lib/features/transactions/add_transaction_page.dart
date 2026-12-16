@@ -1,3 +1,4 @@
+// Form untuk membuat atau mengedit transaksi, termasuk konversi mata uang ke IDR.
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
 import 'package:transactionraka_2411533017/services/exchange_rate_service.dart';
@@ -47,6 +48,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     final transaction = widget.transaction;
     if (transaction == null) return;
 
+    // Isi form dari transaksi saat halaman dipakai untuk mengedit data.
     _titleController.text = transaction.title;
     _category = transaction.category;
     _isIncome = transaction.isIncome;
@@ -117,6 +119,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   }
 
   Future<bool> _loadRates() async {
+    // Simpan Future agar beberapa pemanggilan bersamaan memakai permintaan kurs yang sama.
     if (_rates != null) return true;
     final pending = _ratesFuture ??= widget.exchangeRateService
         .fetchLatestRates();
@@ -151,6 +154,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   Future<void> _submit() async {
     if (_isSaving || !_formKey.currentState!.validate()) return;
 
+    // Nilai mata uang asing dikonversi ke IDR sebelum disimpan sebagai transaksi.
     final originalAmount = double.parse(
       _amountController.text.trim().replaceAll(',', '.'),
     );
@@ -201,6 +205,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
         return;
       }
 
+      // Pertahankan ID ketika mengedit; transaksi baru mendapat ID berbasis waktu.
       final transaction = FinanceTransaction(
         id:
             widget.transaction?.id ??

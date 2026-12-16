@@ -1,3 +1,4 @@
+// Pusat bantuan berisi daftar pertanyaan umum dan jawaban yang dapat dibuka.
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
@@ -9,6 +10,7 @@ class HelpPage extends StatefulWidget {
 }
 
 class _HelpPageState extends State<HelpPage> {
+  // FAQ disimpan sebagai pasangan pertanyaan-jawaban agar mudah diperbarui.
   final _faqs = const [
     (
       'Bagaimana cara menambah transaksi?',

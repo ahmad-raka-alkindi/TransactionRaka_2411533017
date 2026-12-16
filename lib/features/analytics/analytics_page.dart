@@ -1,3 +1,4 @@
+// Menghitung dan menampilkan ringkasan pemasukan, pengeluaran, serta kategori bulanan.
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
 import 'package:transactionraka_2411533017/features/profile/profile_page.dart';
@@ -59,6 +60,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   }
 
   Future<void> _selectPeriod() async {
+    // Pilihan periode dibatasi pada 12 bulan terakhir.
     final now = DateTime.now();
     final periods = [
       for (var monthOffset = 0; monthOffset < 12; monthOffset++)
@@ -96,6 +98,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   Widget build(BuildContext context) {
     final allTransactions = FinanceTransactionStoreScope.of(context)
         .transactions;
+    // Semua statistik di bawah dihitung hanya dari transaksi pada bulan terpilih.
     final transactions = allTransactions.where(
       (transaction) =>
           transaction.occurredAt.year == _period.year &&
@@ -117,6 +120,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     );
     final totalFlow = income + expenses;
     final netFlow = income - expenses;
+    // Jumlahkan pengeluaran tiap kategori untuk menentukan kategori terbesar.
     final expenseByCategory = <String, int>{};
     for (final transaction in expenseTransactions) {
       expenseByCategory.update(

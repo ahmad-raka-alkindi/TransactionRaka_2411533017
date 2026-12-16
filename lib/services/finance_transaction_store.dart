@@ -1,3 +1,4 @@
+// Mengelola transaksi per akun, perhitungan saldo, dan sinkronisasi lokal/cloud.
 import 'dart:async';
 import 'dart:convert';
 
@@ -36,6 +37,7 @@ class FinanceTransactionStore extends ChangeNotifier {
   Stream<String> get writeErrors => _writeErrors.stream;
 
   List<FinanceTransaction> get transactions {
+    // Salinan diurutkan terbaru lebih dahulu agar urutan internal tidak berubah.
     final ordered = [..._transactions]
       ..sort((first, second) => second.occurredAt.compareTo(first.occurredAt));
     return List<FinanceTransaction>.unmodifiable(ordered);
@@ -112,6 +114,7 @@ class FinanceTransactionStore extends ChangeNotifier {
       }
     }
 
+    // Buang transaksi contoh lama dan validasi ID serta nominal sebelum dipakai.
     final migrated = loaded
         .where((transaction) => !_legacySampleIds.contains(transaction.id))
         .toList();
@@ -147,6 +150,7 @@ class FinanceTransactionStore extends ChangeNotifier {
     final collection = _transactionCollection(userId);
 
     try {
+      // Migrasikan data lokal lama sebelum beralih sepenuhnya ke Firestore.
       if (hasLegacyData) {
         final legacyStore = FinanceTransactionStore(
           preferencesProvider: _preferencesProvider,
@@ -199,6 +203,7 @@ class FinanceTransactionStore extends ChangeNotifier {
     QuerySnapshot<Map<String, dynamic>> serverSnapshot,
     List<FinanceTransaction> legacyTransactions,
   ) async {
+    // Data yang berbeda di cloud tidak ditimpa; transaksi lama harus terverifikasi.
     final existing = {
       for (final document in serverSnapshot.docs)
         document.id: FinanceTransaction.fromJson(document.data()),
@@ -268,6 +273,7 @@ class FinanceTransactionStore extends ChangeNotifier {
   }
 
   Future<void> _useLocalFallback(String userId) async {
+    // Sediakan akses data perangkat jika Firestore sementara tidak terjangkau.
     final localStore = FinanceTransactionStore(
       preferencesProvider: _preferencesProvider,
     );
@@ -295,6 +301,7 @@ class FinanceTransactionStore extends ChangeNotifier {
         'ID transaksi sudah digunakan.',
       );
     }
+    // Perbarui UI segera; kegagalan simpan cloud akan memicu rollback.
     final updated = [transaction, ..._transactions];
     if (firestore != null && !_usingLocalFallback) {
       _transactions = updated;
@@ -381,6 +388,7 @@ class FinanceTransactionStore extends ChangeNotifier {
     Future<void> pendingWrite, {
     required VoidCallback rollback,
   }) {
+    // Beri tahu UI bila penulisan cloud gagal dan kembalikan state sebelumnya.
     unawaited(
       pendingWrite.then<void>(
         (_) {},
@@ -395,6 +403,7 @@ class FinanceTransactionStore extends ChangeNotifier {
   }
 
   Future<void> _runSerialized(Future<void> Function() operation) {
+    // Serialisasi operasi menjaga urutan baca/simpan dan mencegah benturan.
     final previous = _operationTail;
     final completion = Completer<void>();
     _operationTail = completion.future;

@@ -1,3 +1,4 @@
+// Halaman beranda: menampilkan ringkasan saldo, aksi cepat, dan transaksi terbaru.
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/data/transaction_data.dart';
 import 'package:transactionraka_2411533017/features/analytics/analytics_page.dart';
@@ -13,6 +14,7 @@ import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
 enum _TransactionFilter { semua, pemasukan, pengeluaran }
 
+// Menghubungkan pengguna ke fitur utama dan ringkasan keuangan.
 class DashboardPage extends StatefulWidget {
   const DashboardPage({required this.exchangeRateService, super.key});
 
@@ -29,6 +31,7 @@ class _DashboardPageState extends State<DashboardPage> {
   _TransactionFilter _filter = _TransactionFilter.semua;
 
   List<FinanceTransaction> get _visibleTransactions {
+    // Terapkan filter pilihan sebelum transaksi ditampilkan di beranda.
     final transactions = FinanceTransactionStoreScope.of(context).transactions;
     switch (_filter) {
       case _TransactionFilter.semua:
@@ -101,6 +104,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final nameController = TextEditingController();
     final amountController = TextEditingController();
     final formKey = GlobalKey<FormState>();
+    // Dialog ini hanya mencatat pembayaran sebagai pengeluaran; tidak mengirim uang.
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -200,6 +204,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<void> _showExchange() async {
     final amountController = TextEditingController(text: '100');
+    // Kurs diambil saat dialog dibuka dan dapat diminta ulang jika gagal.
     var ratesFuture = widget.exchangeRateService.fetchLatestRates();
     var target = 'USD';
     await showDialog<void>(

@@ -1,3 +1,4 @@
+// Halaman profil untuk pengaturan akun, tampilan, dompet, bantuan, dan keluar.
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/features/analytics/analytics_page.dart';
@@ -26,6 +27,7 @@ class _ProfilePageState extends State<ProfilePage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_profileInitialized) return;
+    // Ambil nama dan email akun satu kali saat halaman profil pertama kali dibuat.
     final authService = AuthServiceScope.of(context);
     _name = authService.currentUserDisplayName?.trim().isNotEmpty == true
         ? authService.currentUserDisplayName!.trim()
@@ -114,6 +116,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
 
     if (saved != true || !mounted) return;
+    // Nama akun disimpan melalui Firebase, sedangkan email hanya ditampilkan.
     updatedName = updatedName.trim();
     if (updatedName.isEmpty) {
       ScaffoldMessenger.of(

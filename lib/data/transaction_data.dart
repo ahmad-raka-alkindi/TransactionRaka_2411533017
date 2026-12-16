@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+// Pemetaan nama ikon yang disimpan dalam data agar ikon mudah dikonversi
+// kembali menjadi widget Icon saat data transaksi dibaca kembali.
 const _transactionIcons = <String, IconData>{
   'wallet': Icons.account_balance_wallet_outlined,
   'shopping': Icons.shopping_bag_outlined,
@@ -8,6 +10,7 @@ const _transactionIcons = <String, IconData>{
   'payment': Icons.receipt_long_outlined,
 };
 
+// Mengubah objek IconData menjadi kunci teks agar dapat disimpan ke JSON.
 String _transactionIconKey(IconData icon) {
   for (final entry in _transactionIcons.entries) {
     if (entry.value.codePoint == icon.codePoint &&
@@ -19,7 +22,10 @@ String _transactionIconKey(IconData icon) {
   throw StateError('Unsupported transaction icon.');
 }
 
+// Merepresentasikan satu catatan transaksi keuangan beserta informasi tampilannya.
 class FinanceTransaction {
+  // Konstruktor membuat objek transaksi yang datanya bersifat wajib, kecuali
+  // originalAmount yang digunakan untuk menyimpan nilai sebelum konversi mata uang.
   const FinanceTransaction({
     required this.id,
     required this.title,
@@ -33,17 +39,28 @@ class FinanceTransaction {
     this.originalAmount,
   });
 
+  // Identitas unik dan deskripsi utama transaksi.
   final String id;
   final String title;
   final String category;
+
+  // Informasi tanggal yang ditampilkan dan pengelompokan transaksi.
   final String date;
   final String dateGroup;
   final DateTime occurredAt;
+
+  // Nominal yang ditampilkan dan ikon yang mewakili jenis transaksi.
   final String amount;
   final IconData icon;
+
+  // Menandai apakah transaksi merupakan pemasukan atau pengeluaran.
   final bool isIncome;
+
+  // Menyimpan nominal asal sebelum dilakukan konversi mata uang, jika ada.
   final String? originalAmount;
 
+  // Menghasilkan label tanggal: "Hari ini" untuk tanggal saat ini,
+  // atau format "Tanggal Bulan Tahun" untuk tanggal lainnya.
   String get displayDateGroup {
     final now = DateTime.now();
     if (occurredAt.year == now.year &&
@@ -68,6 +85,8 @@ class FinanceTransaction {
     return '${occurredAt.day} ${months[occurredAt.month - 1]} ${occurredAt.year}';
   }
 
+  // Mengubah teks nominal rupiah menjadi angka bulat.
+  // Format yang diterima contohnya Rp 25.000 dan 25000.
   int get amountInIdr {
     final normalized = amount.trim().replaceFirst(
       RegExp(r'^Rp\s*', caseSensitive: false),
@@ -83,6 +102,8 @@ class FinanceTransaction {
     return parsed;
   }
 
+  // Mengubah objek transaksi menjadi format Map agar dapat disimpan ke JSON.
+  // IconData dikonversi menjadi string kunci karena tidak dapat disimpan langsung.
   Map<String, Object?> toJson() => {
     'id': id,
     'title': title,
@@ -96,6 +117,8 @@ class FinanceTransaction {
     'originalAmount': originalAmount,
   };
 
+  // Membentuk objek FinanceTransaction dari data JSON dan memvalidasi
+  // tipe serta kelengkapan setiap field yang diperlukan.
   factory FinanceTransaction.fromJson(Map<String, dynamic> json) {
     final occurredAtValue = json['occurredAt'];
     final occurredAt = occurredAtValue is String

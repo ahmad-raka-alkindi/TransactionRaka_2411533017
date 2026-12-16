@@ -1,3 +1,4 @@
+// Halaman informasi bahwa notifikasi push belum dikonfigurasi untuk aplikasi ini.
 import 'package:flutter/material.dart';
 import 'package:transactionraka_2411533017/theme/app_colors.dart';
 
